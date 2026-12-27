@@ -137,3 +137,15 @@ window.Banco = (() => {
     }
   };
 })();
+
+/* publicação em andamento: o Make guarda o resultado pelo número do pedido e o app pergunta depois */
+window.Envio = {
+  recente: p => p.fb?.estado === "enviando" && Date.now() - new Date(p.quando) < 10 * 60000,
+  novo: pedido => ({ quando: new Date().toISOString(), pedido, fb: { id: "", link: "", estado: "enviando" }, ig: { id: "", link: "", estado: "enviando" } }),
+  completar(p, j) {
+    if (!j || !j.igId || !j.fbId) return false;
+    p.fb = { id: j.fbId, link: j.fbLink || "", estado: "publicada" };
+    p.ig = { id: j.igId, link: j.igLink || "", estado: "publicada" };
+    return true;
+  }
+};

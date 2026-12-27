@@ -212,7 +212,7 @@ async function conferirSite() {
 }
 async function lista() {
   mostrar("lista"); $("sair").hidden = Banco.teste;
-  try { todos = await Banco.listar(); desenhar(); conferirSite(); }
+  try { todos = await Banco.listar(); desenhar(); conferirSite(); conferirEnvios(); }
   catch (_) { $("cartoes").replaceChildren(el("p", "Sem conexão. Tente de novo.", "aviso")); }
 }
 /* quanto do anúncio está preenchido: serve de aviso, nunca impede de publicar */
@@ -257,6 +257,7 @@ function desenhar() {
     img.alt = "";
     if (i.fotos[0]) Banco.urlFoto(i.fotos[0]).then(u => img.src = u).catch(() => img.remove());
     const publicar = el("button", i.fotos[0] ? "Publicar esta casa" : "Colocar fotos"), editar = el("button", "Corrigir dados", "leve");
+    if (pubs(i).some(Envio.recente)) { publicar.textContent = "⏳ Publicando..."; publicar.disabled = true; }
     publicar.onclick = () => i.fotos[0] ? location.href = "postagem.html?imovel=" + encodeURIComponent(i.id) : abrir(i);
     editar.onclick = () => abrir(i);
     if (i.fotos[0]) c.append(img);
@@ -455,7 +456,7 @@ async function chamarMake(corpo) {
 const pubs = i => i.dados.pubs || [];
 const estado = (i, rede) => {
   const e = pubs(i).map(p => p[rede]?.estado).filter(Boolean);
-  return !e.length ? "" : e.includes("pendente") ? "pendente" : e.includes("publicada") ? "publicada" : "excluida";
+  return !e.length ? "" : e.includes("pendente") ? "pendente" : e.includes("enviando") ? "enviando" : e.includes("publicada") ? "publicada" : "excluida";
 };
 const temPendencia = i => estado(i, "fb") === "pendente" || estado(i, "ig") === "pendente";
 /* comentário vale mais que curtida: mostra interesse de verdade */
@@ -464,6 +465,24 @@ function nota(i) {
   return n ? n.comentarios * 3 + n.compartilhamentos * 5 + n.curtidas : null;
 }
 const rotuloNota = v => v >= 30 ? "🔥 Muito procurada" : v >= 10 ? "👍 Interesse médio" : "💤 Pouco interesse";
+/* pergunta ao Make se as publicações em andamento já saíram */
+let conferindo = false, relogio = 0;
+async function conferirEnvios() {
+  if (conferindo || Banco.teste) return;
+  conferindo = true; clearTimeout(relogio);
+  let falta = false;
+  for (const i of todos) for (const p of pubs(i)) {
+    const idade = Date.now() - new Date(p.quando);
+    if (p.fb?.estado !== "enviando" || !p.pedido || idade > 86400000) continue;
+    let pronto = false;
+    if (idade > 45000) try { pronto = Envio.completar(p, await chamarMake({ acao: "status", pedido: p.pedido })); } catch (_) {}
+    if (pronto) await gravar(i).catch(() => {});
+    else if (idade < 10 * 60000) falta = true;
+  }
+  conferindo = false;
+  if (falta) relogio = setTimeout(conferirEnvios, 30000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("lista").hidden) conferirEnvios(); });
 async function gravar(i) {
   const salvo = await Banco.salvar(i);
   todos = todos.map(x => x.id === salvo.id ? salvo : x); desenhar();
@@ -499,7 +518,7 @@ function extrasDoCartao(i) {
   if (i.dados.vendida) selos.append(el("span", "Vendida", "selo"));
   for (const [rede, nome] of [["ig", "Instagram"], ["fb", "Facebook"]]) {
     const e = estado(i, rede);
-    if (e) selos.append(el("span", nome + ": " + { publicada: "publicada", pendente: "falta excluir", excluida: "excluída" }[e], "selo " + e));
+    if (e) selos.append(el("span", nome + ": " + { publicada: "publicada", pendente: "falta excluir", excluida: "excluída", enviando: pubs(i).some(Envio.recente) ? "publicando..." : "não confirmada, confira" }[e], "selo " + e));
   }
   itens.push(selos);
 

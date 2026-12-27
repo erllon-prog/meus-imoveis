@@ -710,44 +710,45 @@ if(!window.claude?.use){
     prepararPublicar();
   };
 }
-async function registrarPublicacao(j){
-  const id=new URLSearchParams(location.search).get("imovel"); if(!id)return;
-  try{
-    const c=await Banco.obter(id);
-    c.dados.site=$("noSite").checked?"sim":"nao";
-    c.dados.pubs=[...(c.dados.pubs||[]),{quando:new Date().toISOString(),
-      fb:{id:j.fbId||"",link:j.fbLink||"",estado:"publicada"},ig:{id:j.igId||"",link:j.igLink||"",estado:"publicada"}}];
-    await Banco.salvar(c);
-  }catch(_){}
+/* muda o cadastro da casa aberta */
+async function mudarCasa(f){
+  const id=new URLSearchParams(location.search).get("imovel"); if(!id)return null;
+  const c=await Banco.obter(id); f(c); await Banco.salvar(c); return c;
 }
 $("publicar").onclick=async()=>{
-  const b=$("publicar");
-  if(!armado){armado=true; b.textContent="Toque de novo para confirmar"; $("pubAviso").textContent="⚠️ Ainda não foi. Toque mais uma vez no botão para publicar."; return}
-  b.disabled=true; b.textContent="Enviando..."; $("pubAviso").textContent="⏳ Enviando, espere...";
+  const b=$("publicar"), aviso=t=>$("pubAviso").textContent=t;
+  if(!armado){armado=true; b.textContent="Toque de novo para confirmar"; aviso("⚠️ Ainda não foi. Toque mais uma vez no botão para publicar."); return}
+  b.disabled=true; b.textContent="Enviando..."; aviso("⏳ Enviando as fotos, não feche...");
   /* capa com a arte + as outras fotos; o Instagram aceita de 2 a 10 por publicação */
   const imagens=[$("imgFeed"),...document.querySelectorAll("#extras img")].slice(0,10);
-  if(imagens.length<2){b.textContent="Falta foto"; $("pubAviso").textContent="⚠️ Coloque pelo menos 2 fotos na casa para publicar."; return}
+  if(imagens.length<2){b.textContent="Falta foto"; aviso("⚠️ Coloque pelo menos 2 fotos na casa para publicar."); return}
+  const pedido=crypto.randomUUID(), tirar=()=>mudarCasa(c=>c.dados.pubs=(c.dados.pubs||[]).filter(p=>p.pedido!==pedido)).catch(()=>{});
+  const falhou=t=>{b.textContent="Não enviou"; aviso(t)};
   try{
+    const id=new URLSearchParams(location.search).get("imovel");
+    if(id){
+      const c=await Banco.obter(id);
+      if((c.dados.pubs||[]).some(Envio.recente)){b.textContent="Já está publicando"; aviso("⏳ Essa casa já está sendo publicada. Espere uns minutos e confira no Instagram."); return}
+    }
     const blobs=imagens.map(i=>{const bin=atob(i.src.split(",")[1]); return new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"})});
-    $("pubAviso").textContent="⏳ Enviando "+blobs.length+" fotos. Leva até 2 minutos: não toque de novo.";
     const links=await Banco.linksParaPublicar(blobs);
-    const r=await fetch(lerGancho(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      instagram:$("tInsta").value, facebook:$("tFace").value,
+    await mudarCasa(c=>{c.dados.site=$("noSite").checked?"sim":"nao"; c.dados.pubs=[...(c.dados.pubs||[]),Envio.novo(pedido)]});
+    const envio=fetch(lerGancho(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      pedido, instagram:$("tInsta").value, facebook:$("tFace").value,
       fotos:links.map(url=>({type:"url",url})),
       arquivos:links.map(u=>({media_type:"IMAGE",image_url:u}))
     })});
-    if(!r.ok)throw new Error("make");
-    /* guarda o número de cada publicação, para depois excluir e ver os resultados */
-    let j={}; try{j=JSON.parse(await r.text())}catch(_){}
-    await registrarPublicacao(j);
-    b.textContent="✅ Enviado"; $("pubAviso").textContent="✅ Enviado para publicação. Em um minuto, confira no Instagram e no Facebook.";
-  }catch(e){
-    /* o navegador do iPhone desiste depois de 1 minuto, mas a publicação continua */
-    const falhou=e.message==="make";
-    b.textContent=falhou?"Falhou":"Publicando...";
-    $("pubAviso").textContent=falhou
-      ?"❌ Falhou no meio do caminho: pode ter saído só no Facebook. Confira nos dois antes de tentar outra vez."
-      :"⏳ Está demorando, mas provavelmente vai sair. NÃO publique de novo: espere 2 minutos e confira no Instagram.";
+    /* só espera o suficiente para saber se o pedido chegou; o resto o app confere depois */
+    const cedo=await Promise.race([envio,new Promise(res=>setTimeout(()=>res(null),6000))]);
+    if(cedo&&!cedo.ok){await tirar(); falhou("❌ O pedido não foi aceito. Nada foi publicado: tente de novo daqui a pouco."); return}
+    b.textContent="✅ Enviado";
+    aviso("✅ Pronto! Pode voltar para as suas casas. A publicação sai em uns 2 minutos e o app confere sozinho.");
+    envio.then(async r=>{
+      let j=null; try{j=await r.json()}catch(_){}
+      if(j&&j.igId){await mudarCasa(c=>{const p=(c.dados.pubs||[]).find(p=>p.pedido===pedido); if(p)Envio.completar(p,j)}); aviso("✅ Publicado no Instagram e no Facebook.")}
+    }).catch(()=>{});
+  }catch(_){
+    await tirar(); falhou("❌ Não consegui enviar. Confira a internet e tente de novo.");
   }
 };
 
