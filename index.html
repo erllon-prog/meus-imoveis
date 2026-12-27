@@ -42,6 +42,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 .selo.pendente{border-color:var(--aviso);color:var(--aviso)}
 .selo.publicada{border-color:var(--cor);color:var(--cor)}
 </style>
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <main>
@@ -55,7 +56,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 </form>
 
 <div id="lista" hidden>
-<div class="topo"><h1>Meus Imóveis</h1><button type="button" id="abrirAjustes" class="leve" aria-label="Configurações">⚙️</button></div>
+<div class="topo"><div><p class="marca">Maria Silvia · Corretora</p><h1>Meus Imóveis</h1></div><button type="button" id="abrirAjustes" class="leve" aria-label="Configurações">⚙️</button></div>
 <button id="novo" class="grande">＋ Cadastrar casa nova</button>
 <label for="filtro">Mostrar</label>
 <select id="filtro"><option value="ativas">Casas ativas</option><option value="todas">Todas</option><option value="procuradas">Mais procuradas</option></select>

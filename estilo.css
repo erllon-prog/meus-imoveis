@@ -1,0 +1,23 @@
+/* visual da marca: creme, dourado e marrom. Sempre claro, para ficar igual no iPhone e no Mac. */
+:root,:root[data-theme]{color-scheme:light;--fundo:#f8f4ec;--cartao:#fffdf9;--texto:#33251a;--suave:#7d6c5b;--borda:#e8dfcd;--cor:#5a4028;--corTexto:#fffaf0;--aviso:#94500a;--ouro:#a8893f}
+body{background:var(--fundo)}
+h1,h2,.preco{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:700;letter-spacing:-.01em}
+.marca{margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro)}
+.topo h1{margin:2px 0 0;font-size:30px}
+.topo{margin-bottom:14px}
+section,.cartao{border-color:var(--borda);border-radius:20px;box-shadow:0 1px 2px rgba(74,52,30,.05),0 8px 24px rgba(74,52,30,.07)}
+input,select,textarea{background:#fff;border-color:var(--borda);border-radius:14px}
+button,.botao,.corrigir{border-radius:999px;padding:15px 18px}
+button.leve,.botao.leve,.corrigir{border:1.5px solid #d8c9a6;color:var(--cor);background:transparent}
+#abrirAjustes{border-radius:50%;width:48px;height:48px;padding:0;font-size:22px;background:var(--cartao)}
+#filtro{width:auto;border-radius:999px;padding:8px 14px;font-size:16px}
+label[for="filtro"]{display:inline-block;margin-right:8px;font-size:16px;color:var(--suave);font-weight:500}
+.casa{padding:0 18px 12px;overflow:hidden}
+.casa>img{width:calc(100% + 36px);max-width:none;margin:0 -18px 14px;border-radius:0;aspect-ratio:4/3}
+.casa>.preco{font-size:28px;color:var(--cor)}
+.casa>.suave{margin-bottom:6px}
+.casa>button.leve{border:0;margin-top:2px;padding:10px;font-size:16px;color:var(--suave);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#d8c9a6}
+.selo{border-width:1.5px}
+details summary{color:var(--cor)}
+.chips label{background:#fff}
+#previa,#colado{background:#fff}
