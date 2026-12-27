@@ -531,57 +531,43 @@ function assinaturaTopo(x,d,cx,py,w,h){
 }
 const lugar=d=>[d.bairro,d.cidade+"/SP"].filter(Boolean).join(", ").toUpperCase();
 const LETRA="Poppins,-apple-system,sans-serif";
+const pecas={};
+const pecasProntas=Promise.all(["topo","banho","quarto","vaga","pin","zap","trama"].map(async n=>{const i=new Image(); i.src="arte/"+n+".png?v=35"; try{await i.decode(); pecas[n]=i}catch(_){}}));
 function padrao(x,d,W,H){
   const e=W/1320, A=H/e, story=A>1600, t=story?190:0, b=A-(story?230:0), venda=d.negocio==="Venda";
   const creme="#f1ede1", claro="#f6f4ee", marrom="#6b4a2b", ouro="#a8893f";
   const txt=(s,px,py,tam,cor,o={})=>escrever(x,s,px,py,tam,cor,{fonte:LETRA,...o});
   x.save(); x.scale(e,e);
   cobrir(x,fotos[0],0,0,1320,A);
-  /* faixa em zigue-zague do topo */
-  x.strokeStyle=creme; x.lineWidth=40; x.lineJoin="miter";
-  const zig=[[-20,64],[70,64],[138,20],[220,66],[292,20],[360,64],[440,64]];
-  for(const vira of [false,true]){x.beginPath(); zig.forEach(([px,py],i)=>x[i?"lineTo":"moveTo"](vira?1320-px:px,py+t)); x.stroke()}
-  /* brasão com a marca */
-  const brasao=()=>{x.beginPath(); x.moveTo(398,t-10); x.lineTo(922,t-10); x.bezierCurveTo(918,30+t,900,45+t,893,62+t);
-    x.bezierCurveTo(860,70+t,806,95+t,808,135+t); x.bezierCurveTo(812,190+t,725,185+t,660,265+t);
-    x.bezierCurveTo(595,185+t,508,190+t,512,135+t); x.bezierCurveTo(514,95+t,460,70+t,427,62+t); x.bezierCurveTo(420,45+t,402,30+t,398,t-10); x.closePath()};
-  brasao(); x.fillStyle=creme; x.shadowColor="rgba(0,0,0,.18)"; x.shadowBlur=14; x.fill(); x.shadowBlur=0;
-  x.save(); x.translate(660,t+110); x.scale(.9,.9); x.translate(-660,-t-110); brasao(); x.strokeStyle=marrom; x.lineWidth=5; x.stroke(); x.restore();
-  txt("CORRETORA "+(d.nome||"").toUpperCase(),660,t+38,27,"#8a6f55",{peso:"300",max:370});
-  if(marca.logo)caber(x,marca.logo,660,t+60,130,130);
+  /* zigue-zague, brasão, nome e logo: recortados da arte original dela */
+  if(pecas.topo)x.drawImage(pecas.topo,0,t);
   /* caixa do preço */
   x.shadowColor="rgba(0,0,0,.22)"; x.shadowBlur=18; x.shadowOffsetY=6; caixa(x,255,t+292,802,154,42,"rgba(241,237,225,.96)"); x.shadowColor="transparent";
   txt(venda?"OPORTUNIDADE DE INVESTIMENTO:":"VALOR DO ALUGUEL:",656,t+335,46,marrom,{max:770});
   txt(d.preco,656,t+398,52,ouro,{max:770});
-  /* rodapé */
-  x.fillStyle=creme; x.fillRect(560,b-172,760,172+A-b);
-  x.strokeStyle="rgba(140,125,110,.45)"; x.lineWidth=3;
-  for(const fx of [0,11,22]){x.beginPath(); for(let px=0;px<=590;px+=22)x.lineTo(px,b-228+fx+(px/22%2?12:0)); x.stroke()}
-  caixa(x,-40,b-216,610,216+A-b+40,30,claro);
-  x.strokeStyle=marrom; x.fillStyle=marrom; x.lineWidth=7; x.lineJoin=x.lineCap="round";
-  const tr=(...p)=>{x.beginPath(); x.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]); x.stroke()};
-  const desenho={
-    banho(px,py){tr(px+66,py+62,px+66,py,px+22,py,px+22,py+10); x.beginPath(); x.moveTo(px,py+30); x.quadraticCurveTo(px+22,py,px+44,py+30); x.closePath(); x.fill();
-      for(let l=0;l<3;l++)for(let c=0;c<5;c++)x.fillRect(px+3+c*9,py+38+l*9,3,5)},
-    quarto(px,py){caixa(x,px+8,py+8,60,24,8,marrom); caixa(x,px+16,py+16,20,14,4,claro); caixa(x,px+40,py+16,20,14,4,claro); caixa(x,px,py+30,76,22,6,marrom); x.fillStyle=marrom; x.fillRect(px+4,py+50,8,9); x.fillRect(px+64,py+50,8,9)},
-    vaga(px,py){tr(px+4,py+62,px+4,py+22,px+40,py,px+76,py+22,px+76,py+62); tr(px+12,py+26,px+68,py+26); caixa(x,px+19,py+40,42,16,6,marrom); tr(px+25,py+40,px+30,py+32,px+50,py+32,px+55,py+40); x.fillRect(px+22,py+54,8,8); x.fillRect(px+50,py+54,8,8)}
-  };
-  let px=38;
-  [["banho",d.banheiros],["quarto",d.quartos],["vaga",d.vagas]].filter(([,n])=>Number(n)>0).forEach(([tipo,n],i)=>{
-    if(i){x.fillStyle="#b9ab9c"; x.fillRect(px-20,b-187,3,82)}
-    x.fillStyle=marrom; x.strokeStyle=marrom; desenho[tipo](px,b-175);
-    txt(String(n).padStart(2,"0"),px+92,b-137,34,ouro,{alinha:"left",peso:"300"}); px+=178;
+  /* rodapé: mesmas posições da original; os desenhos são os dela */
+  const peca=(n,px,py)=>{if(pecas[n])x.drawImage(pecas[n],px,py)};
+  x.fillStyle="#ece7da"; x.fillRect(560,b-172,760,172+A-b);
+  if(pecas.trama){
+    for(let py=b-216;py<A;py+=168)x.drawImage(pecas.trama,572,py);
+    x.save(); x.translate(0,b-220); x.rotate(-Math.PI/2); for(let px=0;px<580;px+=168)x.drawImage(pecas.trama,-26,px,26,Math.min(168,598-px)); x.restore();
+  }
+  caixa(x,-40,b-216,611,216+A-b+40,22,"#f5f5f5");
+  let casa=0;
+  [["banho",d.banheiros,34,76],["quarto",d.quartos,206,82],["vaga",d.vagas,384,88]].filter(([,n])=>Number(n)>0).forEach(([tipo,n,px,larg])=>{
+    const ix=[34,206,384][casa]+(larg>82&&casa!==2?-6:0), nx=[127,305,484][casa];
+    if(casa){x.fillStyle="#a99a8c"; x.fillRect([188,368][casa-1],b-187,2,83)}
+    peca(tipo,tipo==="banho"?[34,213,394][casa]:tipo==="quarto"?[31,206,387][casa]:[28,203,384][casa],b-(1320-(tipo==="quarto"?1150:1142)));
+    txt(String(n).padStart(2,"0"),nx,b-134,34,ouro,{alinha:"left",peso:"300"}); casa++;
   });
-  x.fillStyle=marrom; x.beginPath(); x.arc(72,b-58,21,Math.PI*.8,Math.PI*.2); x.lineTo(72,b-24); x.closePath(); x.fill(); x.fillStyle=claro; x.beginPath(); x.arc(72,b-58,8,0,7); x.fill();
+  peca("pin",49,b-82);
   txt(lugar(d),103,b-54,27,ouro,{alinha:"left",max:450});
   const creci=/^\d+$/.test(d.creci)?Number(d.creci).toLocaleString("pt-BR"):d.creci;
   txt(creci&&"CRECI: "+creci,798,b-144,31,marrom,{max:380});
   txt("AGENDE SUA VISITA",798,b-96,34,ouro,{max:420});
   if(d.zap){
-    x.fillStyle="#35b44a"; x.beginPath(); x.arc(656,b-48,23,0,7); x.fill();
-    x.strokeStyle="#fff"; x.lineWidth=3; x.beginPath(); x.arc(656,b-48,15,0,7); x.stroke();
-    txt("📞",656,b-47,17,"#fff");
-    txt(d.zap,690,b-47,38,marrom,{alinha:"left",max:310});
+    peca("zap",632,b-69);
+    txt(d.zap,689,b-46,37,marrom,{alinha:"left",max:310});
   }
   if(marca.retrato){const h=645, l=h*marca.retrato.naturalWidth/marca.retrato.naturalHeight; x.drawImage(marca.retrato,1300-l,A-h,l,h)}
   x.restore();
@@ -906,7 +892,7 @@ $("publicar").onclick=async()=>{
     await limparFotos($("aviso")); $("aviso").textContent="";
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro.";
-    try{await Promise.race([Promise.all(["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
+    try{await Promise.race([Promise.all([pecasProntas,...["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))]),new Promise(r=>setTimeout(r,3000))])}catch(_){}
     if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
   }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
