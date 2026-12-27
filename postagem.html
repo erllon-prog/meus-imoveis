@@ -400,6 +400,8 @@ const tag=s=>"#"+s.normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase();
 
 const COMODOS=["Sala","Copa","Cozinha","Banheiro social"], DEPOIS=["Área de serviço","Área nos fundos com quarto"];
 const artigo=b=>/^(vila|chácara)/i.test(b)?"NA":"NO";
+/* financiamento é assunto de valor: vai logo abaixo do preço */
+const FINANCIA=/financia|fgts/i;
 function descricao(d){
   const tem=x=>d.destaques.includes(x);
   const q=plural(d.quartos,"quarto","quartos");
@@ -408,7 +410,7 @@ function descricao(d){
   const sem=(re,v)=>!escrito(re)&&v;
   const dito=x=>d.linhas.some(l=>l.toLowerCase().includes(x.toLowerCase()));
   const fora=[...COMODOS,...DEPOIS,"Aceita financiamento"];
-  return [...d.linhas,
+  return [...d.linhas.filter(l=>!FINANCIA.test(l)),
     ...COMODOS.filter(x=>tem(x)&&!dito(x)),
     !tem("Banheiro social")&&sem(/banheiro|wc/i,plural(d.banheiros,"banheiro","banheiros")),
     sem(/quarto|dormit/i,q&&q+(Number(d.suites)>0?", sendo "+plural(d.suites,"suíte","suítes"):"")),
@@ -416,16 +418,18 @@ function descricao(d){
     sem(/garagem|vaga/i,Number(d.vagas)>0&&"Garagem para "+plural(d.vagas,"carro","carros")),
     sem(/constru/i,Number(d.area)>0&&d.area+" m² de construção"),
     sem(/terreno/i,Number(d.terreno)>0&&"Terreno de "+d.terreno+" m²"),
-    ...d.destaques.filter(x=>!fora.includes(x)&&!dito(x))].filter(Boolean);
+    ...d.destaques.filter(x=>!fora.includes(x)&&!dito(x))].filter(Boolean).filter(l=>!FINANCIA.test(l));
 }
 function textos(d){
   const onde=d.bairro?` ${artigo(d.bairro)} ${d.bairro.toUpperCase()}`:"";
   const cabeca=`🏡 ${titulo(d).toUpperCase()}${onde} — ${d.cidade.toUpperCase()}/SP\n💰 ${d.preco}`;
   const lista=descricao(d).join("\n");
-  const fin=d.destaques.includes("Aceita financiamento")&&!d.linhas.some(l=>/financia/i.test(l))?"\n✅ Aceita financiamento bancário!":"";
+  const frases=d.linhas.filter(l=>FINANCIA.test(l));
+  if(!frases.length&&d.destaques.includes("Aceita financiamento"))frases.push("Aceita financiamento bancário!");
+  const fin=frases.map(f=>"\n"+(/n[ãa]o/i.test(f)?"":"✅ ")+f).join("");
   const fim=["📲 Entre em contato e agende uma visita!",d.nome,"Corretora de Imóveis",d.creci&&"CRECI "+d.creci,d.zap&&"📞 "+d.zap,$("frase").value.trim()].filter(Boolean).join("\n");
   const tags=[tag(d.tipo+d.cidade),tag("imoveis"+d.cidade),tag(d.cidade+"sp"),tag(d.negocio==="Venda"?"avenda":"aluguel"),"#corretordeimoveis"].join(" ");
-  const corpo=`${cabeca}\nDescrição:\n${lista}${fin}\n${fim}`;
+  const corpo=`${cabeca}${fin}\n${lista?"Descrição:\n"+lista+"\n":""}${fim}`;
   $("tInsta").value=corpo+"\n\n"+tags;
   $("tFace").value=corpo;
   $("tZap").value=corpo;
@@ -593,6 +597,26 @@ $("revisar").onclick=()=>{
   p.readOnly=!p.readOnly; $("revisar").textContent=p.readOnly?"Revisar texto":"Pronto, terminei";
   if(!p.readOnly)p.focus();
 };
+/* anúncio do grupo colado aqui: o app lê e remonta o texto, em vez de enfiar a mensagem crua
+   (que traria o nome e o telefone do outro corretor) */
+$("previa").addEventListener("paste",e=>{
+  const t=e.clipboardData?.getData("text")||"";
+  if($("previa").readOnly||t.trim().split("\n").length<3)return;
+  const {campos:c,destaques,linhas}=lerAnuncio(t);
+  if(!linhas.length&&!c.preco)return;
+  e.preventDefault();
+  if(linhas.length)$("extra").value=linhas.join("\n");
+  for(const id of ["preco","quartos","suites","banheiros","vagas","area","terreno"])if(c[id])$(id).value=c[id];
+  document.querySelectorAll("#chips input").forEach(x=>x.checked=destaques.includes(x.value));
+  salvar(); const d=dados(); textos(d); travarTexto();
+  $("imgFeed").src=arte(d,1080,1350); $("imgStory").src=arte(d,1080,1920); prepararPublicar();
+  guardarDescricao();
+});
+/* a descrição corrigida fica no cadastro da casa */
+async function guardarDescricao(){
+  const id=new URLSearchParams(location.search).get("imovel"); if(!id)return;
+  try{const i=await Banco.obter(id); i.dados.obs=$("extra").value; i.dados.preco=$("preco").value; i.dados.quartos=$("quartos").value; await Banco.salvar(i)}catch(_){}
+}
 $("previa").oninput=()=>{$("tInsta").value=$("tFace").value=$("previa").value; ajustarPrevia()};
 
 $("mandarStory").onclick=async()=>{
