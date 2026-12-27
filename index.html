@@ -59,6 +59,16 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <input id="novasFotos" type="file" accept="image/*" multiple aria-label="Adicionar fotos">
 <div class="minis" id="minis"></div>
 </section>
+<section id="contar">
+<h2>Conte sobre a casa</h2>
+<label for="colado">Cole o texto do grupo, ou fale</label>
+<p class="suave">Para falar: toque no quadro, depois no microfone do teclado.</p>
+<textarea id="colado" style="min-height:120px" placeholder="Casa à venda no ... em Lins/SP"></textarea>
+<button type="button" id="preencherTexto">Preencher os campos</button>
+<button type="button" class="leve" id="aMao">Preencher à mão</button>
+</section>
+<p id="coladoAviso" class="aviso" aria-live="polite"></p>
+<div id="campos" hidden>
 <section>
 <h2>Imóvel</h2>
 <div class="linha">
@@ -91,6 +101,7 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <h2>Documentos recebidos</h2>
 <div id="docs"></div>
 </section>
+</div>
 <button>Salvar</button>
 <a class="botao leve" id="postar" hidden>Criar postagem</a>
 <p id="fichaAviso" class="aviso" aria-live="polite"></p>
@@ -98,6 +109,7 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 </main>
 <script src="config.js"></script>
 <script src="dados.js"></script>
+<script src="ler.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ETAPAS = ["Visita","Documentação","Pronto para anunciar","Anunciado","Em negociação","Contrato","Vendido / Alugado","Arquivado"];
@@ -143,12 +155,28 @@ function preencher(i) {
   CAMPOS.forEach(c => { if (i.dados[c] !== undefined) $(c).value = i.dados[c]; });
   $("docs").querySelectorAll("input").forEach(c => c.checked = (i.dados.docs || []).includes(c.value));
 }
+/* os campos só aparecem depois da análise, para a tela ficar limpa */
+function mostrarCampos(sim) { $("campos").hidden = !sim; $("aMao").hidden = sim; }
+$("aMao").onclick = () => mostrarCampos(true);
+$("preencherTexto").onclick = () => {
+  const t = $("colado").value.trim(), av = $("coladoAviso");
+  if (!t) { av.textContent = "Primeiro cole ou fale o texto no quadro acima."; return; }
+  const { campos, destaques } = lerAnuncio(t);
+  campos.endereco = ((t.match(/(?<!\p{L})(?:rua|r\.|avenida|av\.?|travessa|alameda)\s+[^\n,–—]+(?:,\s*(?:n[º°.]?\s*)?|\s+n[º°.]?\s*|\s+)\d+/iu) || [])[0] || "");
+  for (const [id, v] of Object.entries(campos)) if (v && $(id)) $(id).value = v;
+  if (destaques.length && !$("obs").value) $("obs").value = destaques.join(", ");
+  mostrarCampos(true); conferirEndereco(); rascunho(); $("postar").hidden = true;
+  av.textContent = "Preenchido. Confira os campos abaixo e toque em Salvar.";
+};
+
 function abrir(imovel) {
   atual = imovel || null; confirmado = ""; repetido = null; $("repetido").hidden = true; $("ficha").reset(); fotos = [...(imovel?.fotos || [])];
   if (imovel) preencher(imovel);
   let r; try { r = JSON.parse(localStorage.getItem(chaveRascunho())); } catch (_) {}
   if (r) { preencher(r); fotos = r.fotos || fotos; }
   $("fichaAviso").textContent = r ? "Recuperei o que não tinha sido salvo. Toque em Salvar." : "";
+  $("coladoAviso").textContent = ""; $("contar").hidden = !!atual;
+  mostrarCampos(!!atual || ["endereco","bairro","preco","quartos"].some(c => $(c).value));
   $("postar").hidden = !atual; if (atual) $("postar").href = "postagem.html?imovel=" + encodeURIComponent(atual.id);
   mostrar("ficha"); minis(); scrollTo(0, 0);
 }
@@ -205,6 +233,10 @@ $("abrirRepetido").onclick = () => { localStorage.removeItem(chaveRascunho()); a
 $("ficha").onsubmit = async e => {
   e.preventDefault();
   if (enviando) { $("fichaAviso").textContent = "Espere as fotos terminarem."; return; }
+  if ($("campos").hidden) {
+    if ($("colado").value.trim()) $("preencherTexto").click(); else mostrarCampos(true);
+    $("fichaAviso").textContent = "Confira os dados e toque em Salvar de novo."; return;
+  }
   const igual = conferirEndereco();
   if (igual && igual !== confirmado) {
     confirmado = igual;
