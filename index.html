@@ -249,6 +249,7 @@ function marcaSite(i) {
   l.append(c, document.createTextNode("Mostrar no meu site"));
   return l;
 }
+const linkFacebook = u => /^https:\/\/([a-z]+\.)?(facebook\.com|fb\.me|fb\.com)\//i.test(u || "");
 /* Marketplace: a Meta não aceita envio automático, então o app separa fotos e textos */
 function textosMercado(i) {
   const d = i.dados, a = { ...PADRAO, ...lerLocal(), ...(ajustesConta || {}) };
@@ -272,12 +273,17 @@ function painelMercado(i) {
       fotos.textContent = "1. Salvar as " + arquivos.length + " fotos"; fotos.disabled = false;
     } catch (_) { arquivos = null; fotos.textContent = "Não consegui preparar as fotos"; }
   };
-  const abrirMercado = el("a", "3. Abrir o Marketplace", "botao");
+  const abrirMercado = el("a", "3. Abrir o Marketplace (já copia a descrição)", "botao");
   abrirMercado.href = "https://www.facebook.com/marketplace/create/rental"; abrirMercado.target = "_blank"; abrirMercado.rel = "noopener";
-  abrirMercado.onclick = () => { if (i.dados.mkt !== "sim") localStorage.setItem("mkt-perguntar-" + i.id, "1"); };
+  abrirMercado.onclick = () => {
+    /* a descrição já vai copiada: lá é só colar */
+    navigator.clipboard.writeText(t.descricao).then(() => aviso.textContent = "✅ Descrição copiada. No Marketplace, é só colar.", () => aviso.textContent = "Não copiou sozinho: toque em Copiar descrição.");
+    if (i.dados.mkt !== "sim") localStorage.setItem("mkt-perguntar-" + i.id, "1");
+  };
   const feito = i.dados.mkt === "sim";
   p.append(el("p", "Na janela que abrir, toque em \"Salvar imagens\".", "suave"), fotos,
-    el("strong", "2. Copie cada parte e cole lá:"), copiar("título", t.titulo), copiar("preço", t.preco), copiar("descrição", t.descricao), abrirMercado,
+    el("strong", "2. Copie cada parte e cole lá:"), copiar("título", t.titulo), copiar("preço", t.preco), copiar("descrição", t.descricao),
+    el("p", "⚠️ No Facebook, no primeiro campo, escolha \"" + (i.dados.negocio === "Aluguel" ? "Aluguel" : "À venda") + "\".", "aviso"), abrirMercado,
     botao(feito ? "Desmarcar: não está no Marketplace" : "✅ Já publiquei no Marketplace", () => { i.dados.mkt = feito ? "" : "sim"; gravar(i).catch(() => aviso.textContent = "Não salvou."); }, "leve"), aviso);
   return p;
 }
@@ -576,10 +582,22 @@ function extrasDoCartao(i) {
   }
   if (i.dados.mkt) selos.append(el("span", "Marketplace: " + (i.dados.mkt === "sim" ? "publicada" : "falta excluir"), "selo " + (i.dados.mkt === "sim" ? "publicada" : "pendente")));
   itens.push(selos);
+  if (i.dados.mkt === "sim") {
+    const d = document.createElement("details"), campo = document.createElement("input"), salvar = el("button", "Salvar o link", "leve"), recado = el("p", "", "aviso");
+    campo.type = "url"; campo.placeholder = "Cole aqui o link do anúncio"; campo.value = i.dados.mktLink || ""; campo.setAttribute("aria-label", "Link do anúncio no Marketplace"); salvar.type = "button";
+    salvar.onclick = () => {
+      const v = campo.value.trim();
+      if (v && !linkFacebook(v)) { recado.textContent = "Esse link não é do Facebook. Copie o link do anúncio."; return; }
+      i.dados.mktLink = v; gravar(i).catch(() => recado.textContent = "Não salvou.");
+    };
+    d.append(el("summary", i.dados.mktLink ? "🔗 Link do anúncio salvo" : "🔗 Guardar o link do anúncio (opcional)"),
+      el("p", "No Facebook, abra o anúncio, toque em Compartilhar e em Copiar link.", "suave"), campo, salvar, recado);
+    itens.push(d);
+  }
   if (i.dados.mkt === "pendente") {
-    const abrirLink = el("a", "Abrir meus anúncios para apagar", "botao leve"), feito = el("button", "Já apaguei no Marketplace", "leve");
-    abrirLink.href = "https://www.facebook.com/marketplace/you/selling"; abrirLink.target = "_blank"; abrirLink.rel = "noopener";
-    feito.type = "button"; feito.onclick = () => { i.dados.mkt = ""; gravar(i).catch(() => aviso.textContent = "Não salvou."); };
+    const abrirLink = el("a", linkFacebook(i.dados.mktLink) ? "Abrir o anúncio para apagar" : "Abrir meus anúncios para apagar", "botao leve"), feito = el("button", "Já apaguei no Marketplace", "leve");
+    abrirLink.href = linkFacebook(i.dados.mktLink) ? i.dados.mktLink : "https://www.facebook.com/marketplace/you/selling"; abrirLink.target = "_blank"; abrirLink.rel = "noopener";
+    feito.type = "button"; feito.onclick = () => { i.dados.mkt = ""; i.dados.mktLink = ""; gravar(i).catch(() => aviso.textContent = "Não salvou."); };
     itens.push(el("p", "⚠️ Falta apagar no Marketplace.", "aviso"), abrirLink, feito);
   }
 
