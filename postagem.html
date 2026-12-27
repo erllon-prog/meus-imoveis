@@ -492,12 +492,13 @@ function caber(x,img,cx,py,w,h,base){
   x.drawImage(img,cx-lw/2,base?py+h-lh:py+(h-lh)/2,lw,lh);
 }
 /* a foto recortada vem com o braço cortado: encosta na borda da arte e esmaece o outro lado */
-function pessoa(x,img,py,h){
+function pessoa(x,img,py,h,margem=0){
   const W=x.canvas.width, l=Math.round(h*img.naturalWidth/img.naturalHeight), c=document.createElement("canvas"); c.width=l; c.height=Math.round(h);
   const g=c.getContext("2d"); g.drawImage(img,0,0,l,c.height);
   const s=g.createLinearGradient(0,0,l*.14,0); s.addColorStop(0,"rgba(0,0,0,0)"); s.addColorStop(1,"#000");
   g.globalCompositeOperation="destination-in"; g.fillStyle=s; g.fillRect(0,0,l,c.height);
-  x.drawImage(c,W-l,py);
+  if(margem){const t=g.createLinearGradient(l*.86,0,l,0); t.addColorStop(0,"#000"); t.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=t; g.fillRect(0,0,l,c.height)}
+  x.drawImage(c,W-margem-l,py);
 }
 function icone(x,tipo,px,py){
   x.save(); x.translate(px,py); x.strokeStyle=MARROM; x.lineWidth=5; x.lineJoin=x.lineCap="round"; x.beginPath();
@@ -538,7 +539,7 @@ function arte(d,W,H){
     x.fillStyle=ouro; x.fillRect(cx-90,b-202,180,2);
     escrever(x,d.preco,cx,b-150,72,ouro,{max:larg,peso:"400",fonte:f});
     escrever(x,d.zap&&"WhatsApp "+d.zap,cx,b-84,42,claro,{max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,cx,b-50,23,claro,{max:larg,peso:"500"});
-    if(marca.retrato)pessoa(x,marca.retrato,b-560,524);
+    if(marca.retrato)pessoa(x,marca.retrato,b-560,524,40);
   } else if($("modelo").value==="destaque"){
     const azul="#10324f", laranja="#f08a24";
     cobrir(x,fotos[0],0,0,W,H);

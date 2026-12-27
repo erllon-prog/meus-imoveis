@@ -1,6 +1,6 @@
 /* aviso de nova versão: suba o número aqui e em versao.json a cada publicação */
 (() => {
-  const VERSAO = "32";
+  const VERSAO = "33";
   let aviso;
   async function conferir() {
     if (aviso) return;
