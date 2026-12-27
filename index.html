@@ -97,7 +97,7 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <label for="dono">Nome</label><input id="dono">
 <label for="donoFone">Telefone</label><input id="donoFone" type="tel">
 </section>
-<section>
+<section hidden>
 <h2>Documentos recebidos</h2>
 <div id="docs"></div>
 </section>
@@ -135,9 +135,8 @@ function desenhar() {
   const f = $("filtro").value, itens = todos.filter(i => f === "Todas" || i.etapa === f);
   $("cartoes").replaceChildren(...(itens.length ? itens.map(i => {
     const d = i.dados, b = el("button", "", "cartao");
-    const faltam = DOCS.length - (d.docs || []).length;
     b.append(el("h2", [d.tipo, d.bairro || d.endereco].filter(Boolean).join(" · ")),
-      el("div", [d.preco && "R$ " + d.preco, d.dono, faltam ? faltam + " documento(s) sem marcar" : "documentos completos"].filter(Boolean).join(" · "), "suave"));
+      el("div", [d.preco && "R$ " + d.preco, d.dono].filter(Boolean).join(" · "), "suave"));
     b.onclick = () => abrir(i);
     return b;
   }) : [el("p", "Nenhum imóvel aqui ainda.", "suave")]));

@@ -38,6 +38,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #tela{display:block;max-width:100%;max-height:55vh;margin:10px auto;touch-action:none;cursor:crosshair;border-radius:8px}
 .check{display:flex;gap:10px;align-items:center}.check input{width:24px;height:24px;flex:none}
 [hidden]{display:none!important}
+#pubAviso:not(:empty){border:2px solid var(--cor);border-radius:12px;padding:14px;font-size:20px;text-align:center}
 </style>
 </head>
 <body>
@@ -56,12 +57,14 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 </section>
 
 <section>
-<h2>2. Conte sobre a casa</h2>
+<h2 id="titulo2">2. Conte sobre a casa</h2>
+<div id="contar">
 <label for="colado">Cole o texto do grupo, ou fale</label>
 <p class="suave">Para falar: toque no quadro, depois no microfone do teclado.</p>
 <textarea id="colado" style="min-height:120px" placeholder="Casa à venda no ... em Lins/SP"></textarea>
 <button type="button" id="preencherTexto">Preencher os campos</button>
 <p id="coladoAviso" class="aviso" aria-live="polite"></p>
+</div>
 <button type="button" class="leve" id="aMao">Preencher à mão</button>
 <div id="campos" hidden>
 <div class="linha">
@@ -203,7 +206,7 @@ $("limpar").onclick=()=>{
   campos.filter(e=>!["nome","creci","zap","cidade","modelo","frase"].includes(e.id)).forEach(e=>{
     if(e.type==="checkbox")e.checked=false; else if(e.tagName==="SELECT")e.selectedIndex=0; else e.value="";
   });
-  $("colado").value=""; $("coladoAviso").textContent=""; mostrarCampos(false); $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
+  $("colado").value=""; $("coladoAviso").textContent=""; mostrarCampos(false); vindoDoCadastro(false); $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
   $("resultado").hidden=true; $("aviso").textContent=""; salvar(); scrollTo(0,0);
 };
 
@@ -218,6 +221,9 @@ $("preencherTexto").onclick=()=>{
   const falta=[["bairro","bairro"],["cidade","cidade"],["preco","preço"],["quartos","quartos"]].filter(([id])=>!d[id]&&!(id==="quartos"&&d.tipo==="Terreno")).map(x=>x[1]);
   av.textContent=falta.length?"Preenchi o que achei. Falta: "+falta.join(", ")+".":"Preenchido. Confira os campos abaixo.";
 };
+
+/* casa que já veio do cadastro não precisa de colar o texto de novo */
+function vindoDoCadastro(sim){$("contar").hidden=sim; $("titulo2").textContent=sim?"2. Confira os dados da casa":"2. Conte sobre a casa"}
 
 /* os campos só aparecem depois da análise, para a tela ficar limpa */
 function mostrarCampos(sim){$("campos").hidden=!sim; $("aMao").hidden=sim}
@@ -569,8 +575,8 @@ if(!window.claude?.use){
 }
 $("publicar").onclick=async()=>{
   const b=$("publicar");
-  if(!armado){armado=true; b.textContent="Toque de novo para confirmar"; return}
-  b.disabled=true; b.textContent="Enviando...";
+  if(!armado){armado=true; b.textContent="Toque de novo para confirmar"; $("pubAviso").textContent="⚠️ Ainda não foi. Toque mais uma vez no botão para publicar."; return}
+  b.disabled=true; b.textContent="Enviando..."; $("pubAviso").textContent="⏳ Enviando, espere...";
   const bin=atob($("imgFeed").src.split(",")[1]), envio=new FormData();
   envio.append("foto",new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"}),"imovel.jpg");
   envio.append("instagram",$("tInsta").value);
@@ -578,9 +584,9 @@ $("publicar").onclick=async()=>{
   try{
     const r=await fetch(lerGancho(),{method:"POST",body:envio});
     if(!r.ok)throw 0;
-    b.textContent="Enviado"; $("pubAviso").textContent="Enviado para publicação. Em um minuto, confira no Instagram e no Facebook.";
+    b.textContent="✅ Enviado"; $("pubAviso").textContent="✅ Enviado para publicação. Em um minuto, confira no Instagram e no Facebook.";
   }catch(_){
-    b.textContent="Não confirmado"; $("pubAviso").textContent="Não deu para confirmar o envio. Antes de tentar de novo, confira no Instagram se já saiu (para tentar, toque em Criar postagem).";
+    b.textContent="Não confirmado"; $("pubAviso").textContent="❌ Não deu para confirmar o envio. Antes de tentar de novo, confira no Instagram se já saiu (para tentar, toque em Criar postagem).";
   }
 };
 
@@ -638,7 +644,7 @@ $("publicar").onclick=async()=>{
     for(const ref of i.fotos.slice(0,5)){
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; fotos.push(img);
     }
-    minis(); salvar(); mostrarCampos(true);
+    minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro. Confira os destaques e toque em Criar postagem.";
   }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
