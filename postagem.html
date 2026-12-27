@@ -6,6 +6,15 @@
 <title>Postagem Pronta</title>
 <meta name="claude:search" content="Gerador de postagens de imóveis para corretores. A pessoa escolhe fotos, preenche os dados do imóvel e recebe a arte para feed e stories e as legendas para Instagram, Facebook e WhatsApp. Tela única com letras grandes.">
 <style>
+#passos{list-style:none;margin:0;padding:0;text-align:left;width:100%;font-size:17px;line-height:1.5}
+#passos li{padding:4px 0}#passos li::before{content:"⏳ "}#passos li.feito{color:#2f6b3a}#passos li.feito::before{content:"✅ "}
+#passos:empty{display:none}#tempo{font-size:15px;color:#7d6c5b}
+#verFoto{position:fixed;inset:0;z-index:40;background:rgba(20,14,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+#verFoto[hidden]{display:none}
+#verFoto img{max-width:100%;max-height:62vh;object-fit:contain;border-radius:8px}
+#verFoto p{color:#fff;margin:0}#verFoto button{width:100%;max-width:420px;margin:0}
+#verFoto .par2{display:flex;gap:10px;width:100%;max-width:420px}
+#verFoto button.claro{background:#fff;color:#5a4028}
 #espera{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8f4ea}
 #espera[hidden]{display:none}
 #espera>div{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;font-size:20px;max-width:340px}
@@ -65,15 +74,27 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <link rel="stylesheet" href="estilo.css?v=43">
 </head>
 <body>
-<div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
+<div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><ul id="passos"></ul><span id="tempo"></span><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
 <script>
 /* tela de aguarde: aparece antes de a página montar, para ela não ver os campos e depois "piscar" */
+let acordado=null, relogio=0, inicio=0, ultimoPasso="";
+async function manterTela(){ try{if(!acordado&&navigator.wakeLock&&!document.hidden){acordado=await navigator.wakeLock.request("screen"); acordado.onrelease=()=>acordado=null}}catch(_){} }
+document.addEventListener("visibilitychange",()=>{if(!document.getElementById("espera").hidden&&!document.getElementById("espera").classList.contains("pronto"))manterTela()});
 function esperar(texto,pronto,voltar){
-  const e=document.getElementById("espera"); e.hidden=!texto; e.classList.toggle("pronto",!!pronto);
+  const e=document.getElementById("espera"), lista=document.getElementById("passos"), tempo=document.getElementById("tempo");
+  e.hidden=!texto; e.classList.toggle("pronto",!!pronto);
   document.getElementById("esperaTexto").textContent=texto||""; document.getElementById("esperaVoltar").hidden=!voltar;
+  if(!texto||pronto){ clearInterval(relogio); relogio=0; tempo.textContent=""; acordado&&acordado.release().catch(()=>{}); acordado=null;
+    if(!texto){lista.replaceChildren(); ultimoPasso=""} else [...lista.children].forEach(li=>li.className="feito"); return }
+  /* cada etapa nova vira uma linha; a anterior ganha o ✅ */
+  const passo=texto.replace(/\s*\d+ de \d+.*$/,"");
+  if(passo!==ultimoPasso){ [...lista.children].forEach(li=>li.className="feito"); const li=document.createElement("li"); lista.append(li); ultimoPasso=passo }
+  lista.lastElementChild.textContent=texto;
+  if(!relogio){inicio=Date.now(); relogio=setInterval(()=>tempo.textContent="Tempo: "+Math.round((Date.now()-inicio)/1000)+" s",1000)}
+  manterTela();
 }
 let limiteEspera=0;
-if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a publicação...",false,false); limiteEspera=setTimeout(()=>esperar(""),70000)}
+if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a publicação...",false,false); limiteEspera=setTimeout(()=>esperar(""),100000)}
 </script>
 <main>
 <a href="index.html" class="voltar">‹ Meus Imóveis</a>
@@ -158,7 +179,7 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <label class="check"><input type="checkbox" id="tirarTexto" checked> ✂️ Tirar texto escrito nas fotos</label>
 <p id="limparAviso" class="suave" aria-live="polite"></p>
 <div id="capasBox" hidden>
-<p class="suave">Capa: toque em outra foto para trocar.</p>
+<p class="suave">Toque numa foto para ver de perto ou trocar a capa.</p>
 <div id="capas"></div>
 <p id="capaAviso" class="suave" aria-live="polite"></p>
 </div>
@@ -232,6 +253,13 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 </details>
 </main>
 
+<div id="verFoto" role="dialog" aria-modal="true" aria-label="Ver a foto" hidden>
+<p id="verNumero"></p><img id="verImg" alt="Foto como vai ser publicada">
+<div class="par2"><button type="button" class="claro" id="verAntes">‹ Anterior</button><button type="button" class="claro" id="verDepois">Próxima ›</button></div>
+<button type="button" id="verCapa">⭐ Usar como capa</button>
+<button type="button" class="claro" id="verLogo">Apagar um logo desta foto</button>
+<button type="button" class="claro" id="verFechar">Fechar</button>
+</div>
 <div id="editor" role="dialog" aria-modal="true" aria-label="Apagar logo" hidden><div>
 <h2>Apagar logo</h2>
 <p class="suave">Passe o dedo (ou o mouse) por cima da marca, cobrindo ela toda. Funciona melhor em logos pequenos, sobre céu, parede ou chão.</p>
@@ -414,7 +442,7 @@ $("apagar").onclick=async()=>{
 $("voltarOriginal").onclick=async()=>{
   await trocarFoto(fotos[atual].original.src); carregar(fotos[atual]); $("editorAviso").textContent="Foto original de volta.";
 };
-$("fechar").onclick=()=>{$("editor").hidden=true};
+$("fechar").onclick=()=>{$("editor").hidden=true; if($("resultado").hidden&&document.body.classList.contains("pronta"))$("form").requestSubmit()};
 
 for(const nome of ["logo","retrato"])$(nome).onchange=async()=>{
   const f=$(nome).files[0]; if(!f)return;
@@ -672,13 +700,26 @@ function desenharExtras(d){
 }
 
 /* a primeira foto é a capa: um toque em outra troca, sem mexer no texto */
+let vendo=0;
+/* mostra a imagem final: a arte na capa e, nas outras, a foto com o logo dela */
+function verFoto(i){
+  const prontas=[$("imgFeed"),...document.querySelectorAll("#extras img")].slice(0,10);
+  vendo=(i+prontas.length)%prontas.length; $("verImg").src=prontas[vendo].src;
+  $("verNumero").textContent="Foto "+(vendo+1)+" de "+prontas.length+(vendo?"":" (capa)");
+  $("verCapa").hidden=!vendo; $("verFoto").hidden=false;
+}
+$("verAntes").onclick=()=>verFoto(vendo-1);
+$("verDepois").onclick=()=>verFoto(vendo+1);
+$("verFechar").onclick=()=>{$("verFoto").hidden=true};
+$("verCapa").onclick=()=>{$("verFoto").hidden=true; trocarCapa(vendo)};
+$("verLogo").onclick=()=>{$("verFoto").hidden=true; abrirEditor(vendo)};
 function capas(){
   $("capas").replaceChildren(...fotos.slice(0,10).map((f,i)=>{
     const b=document.createElement("button"), img=new Image();
     b.type="button"; img.src=f.src; img.alt=""; b.append(img);
-    b.setAttribute("aria-label",i?"Usar a foto "+(i+1)+" como capa":"Foto de capa");
+    b.setAttribute("aria-label","Ver a foto "+(i+1)+(i?"":" (capa)"));
     if(!i){const s=document.createElement("span"); s.textContent="⭐ Capa"; b.append(s); b.className="capa"}
-    else b.onclick=()=>trocarCapa(i);
+    b.onclick=()=>verFoto(i);
     return b;
   }));
   $("capasBox").hidden=fotos.length<2;
@@ -796,7 +837,7 @@ $("publicar").onclick=async()=>{
   if(imagens.length<2){b.textContent="Falta foto"; aviso("⚠️ Coloque pelo menos 2 fotos na casa para publicar."); return}
   const pedido=crypto.randomUUID(), tirar=()=>mudarCasa(c=>c.dados.pubs=(c.dados.pubs||[]).filter(p=>p.pedido!==pedido)).catch(()=>{});
   const falhou=t=>{esperar(""); b.textContent="Não enviou"; aviso(t)};
-  esperar("Enviando as fotos... não feche o app.");
+  esperar("Preparando as fotos...");
   try{
     const id=new URLSearchParams(location.search).get("imovel");
     if(id){
@@ -804,7 +845,9 @@ $("publicar").onclick=async()=>{
       if((c.dados.pubs||[]).some(Envio.recente)){b.textContent="Já está publicando"; esperar(""); aviso("⏳ Essa casa já está sendo publicada. Espere uns minutos e confira no Instagram."); return}
     }
     const blobs=imagens.map(i=>{const bin=atob(i.src.split(",")[1]); return new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"})});
+    esperar("Enviando as fotos... não feche o app.");
     const links=await Banco.linksParaPublicar(blobs);
+    esperar("Avisando o Instagram e o Facebook...");
     await mudarCasa(c=>{c.dados.site=$("noSite").checked?"sim":"nao"; c.dados.pubs=[...(c.dados.pubs||[]),Envio.novo(pedido)]});
     const envio=fetch(lerGancho(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       pedido, instagram:$("tInsta").value, facebook:$("tFace").value,
@@ -886,6 +929,7 @@ $("publicar").onclick=async()=>{
     $("corrigir").href="index.html?editar="+encodeURIComponent(id);
     document.querySelector("h1").textContent="Publicar a casa";
     if(!logada){location.href="index.html";return}
+    esperar("Buscando os dados da casa...");
     const i=await Banco.obter(id); if(!i)throw 0;
     $("noSite").checked=i.dados.site!=="nao"; $("noSiteBox").hidden=false;
     $("noSite").onchange=async()=>{try{const c=await Banco.obter(id); c.dados.site=$("noSite").checked?"sim":"nao"; await Banco.salvar(c)}catch(_){$("pubAviso").textContent="A marcação do site não salvou."}};
@@ -897,6 +941,7 @@ $("publicar").onclick=async()=>{
     $("extra").value=linhas.join("\n"); document.querySelectorAll("#chips input").forEach(c=>c.checked=linhas.includes(c.value));
     fotos=[];
     for(const ref of i.fotos.slice(0,10)){
+      esperar("Carregando as fotos... "+(fotos.length+1)+" de "+Math.min(10,i.fotos.length));
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; img.ref=ref; fotos.push(img);
     }
     await limparFotos({set textContent(t){esperar(t)}}); esperar("Montando a arte...");
