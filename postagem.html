@@ -44,11 +44,11 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <main>
 <p><a href="index.html" style="color:var(--cor);font-weight:700">‹ Meus Imóveis</a></p>
 <h1>Postagem Pronta</h1>
-<p class="suave">Escolha as fotos, preencha o imóvel e toque no botão. A arte e os textos saem prontos.</p>
+<p class="suave">São 3 passos: fotos, dados da casa e o botão verde. O resto sai pronto.</p>
 
 <form id="form">
 <section>
-<h2>1. Fotos</h2>
+<h2>1. Escolha as fotos</h2>
 <label for="fotos">Escolha até 5 fotos (a primeira é a principal)</label>
 <input id="fotos" type="file" accept="image/*" multiple>
 <p id="fotosInfo" class="suave" aria-live="polite">As fotos não saem do seu aparelho.</p>
@@ -56,7 +56,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 </section>
 
 <section>
-<h2>2. O imóvel</h2>
+<h2>2. Conte sobre a casa</h2>
 <div class="linha">
 <div><label for="negocio">Negócio</label><select id="negocio"><option>Venda</option><option>Aluguel</option></select></div>
 <div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
@@ -82,9 +82,11 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 </section>
 
 <section>
-<h2>3. Seus dados (fica salvo)</h2>
-<label for="modelo">Modelo da arte</label>
+<h2>3. Escolha o estilo e crie</h2>
+<label for="modelo">Estilo da arte</label>
 <select id="modelo"><option value="novo">Novo (a casa em destaque)</option><option value="luxo">Alto padrão (escuro e dourado)</option><option value="destaque">Destaque (preço grande)</option><option value="classico">Clássico (como hoje)</option></select>
+<details>
+<summary>Meu logo, foto, contato e frase (já vem salvo)</summary>
 <label for="logo">Meu logo (imagem PNG, uma vez só)</label><input id="logo" type="file" accept="image/png">
 <label for="retrato">Minha foto sem fundo (PNG, uma vez só)</label><input id="retrato" type="file" accept="image/png">
 <p id="marcaInfo" class="suave" aria-live="polite">No iPhone: segure o dedo sobre você numa foto, toque em Copiar, e salve em Arquivos como imagem.</p>
@@ -93,18 +95,25 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <div><label for="creci">CRECI</label><input id="creci" value="293709"></div>
 <div><label for="zap">WhatsApp</label><input id="zap" value="(14) 99725-1637" inputmode="tel" placeholder="(14) 90000-0000"></div>
 </div>
+<label for="frase">Frase no fim do texto</label><input id="frase" value="✨ Seu novo lar está esperando por você!">
+</details>
 </section>
 
-<button type="submit">Criar postagem</button>
+<button type="submit" style="font-size:22px;padding:18px">Criar postagem</button>
 <button type="button" class="leve" id="limpar">Começar outro imóvel</button>
 <p id="aviso" aria-live="polite"></p>
 </form>
 
 <div id="resultado" hidden>
 <section>
-<h2>Arte para o feed</h2>
+<h2>Instagram e Facebook</h2>
 <img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
 <button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
+<div id="publicarBox" hidden>
+<p class="suave">Envia a arte do feed com o texto. Confira tudo antes.</p>
+<button type="button" id="publicar">Publicar agora</button>
+<p id="pubAviso" class="aviso" aria-live="polite"></p>
+</div>
 </section>
 <section id="extrasBox" hidden>
 <h2>Outras fotos do carrossel</h2>
@@ -112,11 +121,15 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <div id="extras"></div>
 </section>
 <section>
-<h2>Arte para os stories</h2>
+<h2>Stories do WhatsApp e do Instagram</h2>
 <img id="imgStory" class="arte" alt="Arte do imóvel para os stories">
 <button type="button" data-salvar="imgStory" data-nome="imovel-story.jpg" hidden>Salvar imagem</button>
-<p class="suave">No iPhone, também dá para segurar o dedo na imagem e salvar em Fotos.</p>
+<button type="button" id="mandarStory">Enviar para o story</button>
+<p class="suave">Escolha WhatsApp e depois "Meu status", ou Instagram e depois "Story".</p>
+<p id="storyAviso" class="aviso" aria-live="polite"></p>
 </section>
+<details>
+<summary>Ver ou mudar os textos</summary>
 <section>
 <h2>Instagram</h2><textarea id="tInsta" aria-label="Legenda do Instagram"></textarea>
 <button type="button" data-copiar="tInsta">Copiar</button>
@@ -124,6 +137,9 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p id="iaAviso" class="aviso" aria-live="polite"></p>
 </section>
 <section><h2>Facebook</h2><textarea id="tFace" aria-label="Texto do Facebook"></textarea><button type="button" data-copiar="tFace">Copiar</button></section>
+</details>
+<details>
+<summary>Anunciar no Marketplace</summary>
 <section><h2>Marketplace do Facebook</h2>
 <p class="suave">Publicação manual: salve a arte, abra o Marketplace, escolha imóveis para venda ou aluguel e cole cada campo.</p>
 <label for="mTitulo">Título</label><input id="mTitulo"><button type="button" data-copiar="mTitulo">Copiar</button>
@@ -131,13 +147,11 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <label for="mTexto">Descrição</label><textarea id="mTexto"></textarea><button type="button" data-copiar="mTexto">Copiar</button>
 <p><a href="https://www.facebook.com/marketplace/create" target="_blank" rel="noopener" style="color:var(--cor);font-weight:700">Abrir o Marketplace</a></p>
 </section>
+</details>
+<details>
+<summary>Texto para mandar no WhatsApp</summary>
 <section><h2>WhatsApp</h2><textarea id="tZap" aria-label="Mensagem do WhatsApp"></textarea><button type="button" data-copiar="tZap">Copiar</button></section>
-<section id="publicarBox" hidden>
-<h2>Publicar no Instagram e Facebook</h2>
-<p class="suave">Envia a arte do feed com as legendas acima. Confira tudo antes.</p>
-<button type="button" id="publicar">Publicar agora</button>
-<p id="pubAviso" class="aviso" aria-live="polite"></p>
-</section>
+</details>
 <p class="suave">Antes de publicar, confira preço e medidas, e se há autorização por escrito do proprietário para anunciar.</p>
 </div>
 
@@ -178,7 +192,7 @@ try{const s=JSON.parse(localStorage.getItem(CHAVE)||"{}");
 function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(Object.fromEntries(campos.map(e=>[e.id,e.type==="checkbox"?e.checked:e.value]))))}catch(_){}}
 $("form").addEventListener("input",salvar);
 $("limpar").onclick=()=>{
-  campos.filter(e=>!["nome","creci","zap","cidade","modelo"].includes(e.id)).forEach(e=>{
+  campos.filter(e=>!["nome","creci","zap","cidade","modelo","frase"].includes(e.id)).forEach(e=>{
     if(e.type==="checkbox")e.checked=false; else if(e.tagName==="SELECT")e.selectedIndex=0; else e.value="";
   });
   $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
@@ -340,7 +354,7 @@ function textos(d){
   const cabeca=`🏡 ${titulo(d).toUpperCase()}${onde} — ${d.cidade.toUpperCase()}/SP\n💰 ${d.preco}`;
   const lista=descricao(d).join("\n");
   const fin=d.destaques.includes("Aceita financiamento")?"\n✅ Aceita financiamento bancário!":"";
-  const fim=["📲 Entre em contato e agende uma visita!",d.nome,"Corretora de Imóveis",d.creci&&"CRECI "+d.creci,d.zap&&"📞 "+d.zap].filter(Boolean).join("\n");
+  const fim=["📲 Entre em contato e agende uma visita!",d.nome,"Corretora de Imóveis",d.creci&&"CRECI "+d.creci,d.zap&&"📞 "+d.zap,$("frase").value.trim()].filter(Boolean).join("\n");
   const tags=[tag(d.tipo+d.cidade),tag("imoveis"+d.cidade),tag(d.cidade+"sp"),tag(d.negocio==="Venda"?"avenda":"aluguel"),"#corretordeimoveis"].join(" ");
   const corpo=`${cabeca}\nDescrição:\n${lista}${fin}\n${fim}`;
   $("tInsta").value=corpo+"\n\n"+tags;
@@ -486,6 +500,14 @@ $("form").onsubmit=e=>{
   $("resultado").hidden=false;
   prepararPublicar();
   $("resultado").scrollIntoView({behavior:"smooth"});
+};
+
+$("mandarStory").onclick=async()=>{
+  const bin=atob($("imgStory").src.split(",")[1]);
+  const arq=new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],"imovel-story.jpg",{type:"image/jpeg"});
+  if(!navigator.canShare?.({files:[arq]})){$("storyAviso").textContent="Este aparelho não compartilha direto. Segure o dedo na imagem e salve.";return}
+  try{await navigator.share({files:[arq]});$("storyAviso").textContent=""}
+  catch(e){if(e.name!=="AbortError")$("storyAviso").textContent="Não abriu. Segure o dedo na imagem e salve."}
 };
 
 document.querySelectorAll("[data-copiar]").forEach(b=>b.onclick=async()=>{
