@@ -6,6 +6,14 @@
 <title>Postagem Pronta</title>
 <meta name="claude:search" content="Gerador de postagens de imóveis para corretores. A pessoa escolhe fotos, preenche os dados do imóvel e recebe a arte para feed e stories e as legendas para Instagram, Facebook e WhatsApp. Tela única com letras grandes.">
 <style>
+#espera{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8f4ea}
+#espera[hidden]{display:none}
+#espera>div{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;font-size:20px;max-width:340px}
+#espera a{width:100%}
+.roda{width:64px;height:64px;border-radius:50%;border:7px solid #e6dcc3;border-top-color:#5c4129;animation:roda .9s linear infinite}
+#espera.pronto .roda{display:none}
+@keyframes roda{to{transform:rotate(360deg)}}
+
 :root{--fundo:#f4f2ee;--cartao:#fff;--texto:#1d2326;--suave:#5c666b;--borda:#d5d0c8;--cor:#0f5c4e;--corTexto:#fff;--aviso:#8a4b00}
 @media (prefers-color-scheme:dark){:root{--fundo:#141819;--cartao:#1e2426;--texto:#eef1f0;--suave:#a6b0b3;--borda:#384144;--cor:#4cc2a8;--corTexto:#08201b;--aviso:#f0b35c}}
 :root[data-theme="light"]{--fundo:#f4f2ee;--cartao:#fff;--texto:#1d2326;--suave:#5c666b;--borda:#d5d0c8;--cor:#0f5c4e;--corTexto:#fff;--aviso:#8a4b00}
@@ -54,7 +62,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #previa[readonly]{opacity:.85;resize:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=41">
 </head>
 <body>
 <div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
@@ -142,12 +150,13 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 
 <a class="corrigir" id="corrigir" hidden>✏️ Corrigir dados da casa</a>
 
-<div id="limpeza" class="falta" hidden><p class="aviso">✂️ Tirei o texto que veio escrito na foto. Confira antes de publicar.</p><button type="button" class="leve" id="desfazerLimpeza">Desfazer: usar a foto original</button></div>
 <div id="resultado" hidden>
 <section>
 <h2>Instagram e Facebook</h2>
 <label for="estiloRapido">Layout da arte</label>
 <select id="estiloRapido"></select>
+<label class="check"><input type="checkbox" id="limpar" checked> ✂️ Tirar texto escrito nas fotos</label>
+<p id="limparAviso" class="suave" aria-live="polite"></p>
 <div id="capasBox" hidden>
 <p class="suave">Capa: toque em outra foto para trocar.</p>
 <div id="capas"></div>
@@ -292,16 +301,19 @@ mostrarCampos(["bairro","preco","quartos"].some(id=>$(id).value));
 let fotos=[];
 /* tira a faixa de texto das fotos antes de montar a arte; se demorar ou falhar, segue com a original */
 async function limparFotos(aviso){
-  let tirou=0; const fim=Date.now()+45000; $("limpeza").hidden=true;
+  let tirou=0; const fim=Date.now()+45000; $("limparAviso").textContent="";
+  if(!$("limpar").checked)return;
   for(let i=0;i<fotos.length&&Date.now()<fim;i++){
     aviso.textContent="Procurando texto nas fotos... "+(i+1)+" de "+fotos.length;
     try{const nova=await Promise.race([Limpar.foto(fotos[i]),new Promise((_,x)=>setTimeout(x,Math.max(1000,fim-Date.now())))]); if(nova){fotos[i]=nova; tirou++}}
     catch(_){break}
   }
-  $("limpeza").hidden=!tirou;
+  $("limparAviso").textContent=tirou?"Tirei o texto de "+tirou+" foto(s). Desmarque para voltar à original.":"Não achei texto nas bordas das fotos.";
 }
-$("desfazerLimpeza").onclick=()=>{
-  fotos=fotos.map(f=>f.original||f); $("limpeza").hidden=true; minis(); $("form").requestSubmit();
+$("limpar").onchange=async()=>{
+  if($("limpar").checked){esperar("Procurando texto nas fotos..."); await limparFotos({set textContent(t){esperar(t)}})}
+  else{fotos=fotos.map(f=>f.original||f); $("limparAviso").textContent=""}
+  minis(); $("form").requestSubmit(); esperar("");
 };
 $("fotos").onchange=async()=>{
   const arqs=[...$("fotos").files].slice(0,10); fotos=[];
