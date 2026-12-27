@@ -387,7 +387,7 @@ function dados(){
   const n=Number(v("preco").replace(/[^\d,]/g,"").replace(",","."));
   d.preco=n?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+(d.negocio==="Aluguel"?"/mês":""):"Consulte o valor";
   d.destaques=[...document.querySelectorAll("#chips input:checked")].map(c=>c.value);
-  d.linhas=d.extra.split("\n").map(x=>x.trim()).filter(Boolean);
+  d.linhas=limparLinhas(d.extra.split("\n"));
   return d;
 }
 const plural=(n,um,varios)=>Number(n)>0?n+" "+(Number(n)===1?um:varios):"";

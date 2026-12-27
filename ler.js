@@ -42,8 +42,8 @@ function lerAnuncio(original){
     suites:acha(/(\d+)\s*su[íi]tes?/i)||(/su[íi]te/i.test(t)?"1":""),
     banheiros:acha(/(\d+)\s*(?:banheiros?|wc)/i),
     vagas:acha(/(\d+)\s*vagas?/i,/garagem\s*(?:p\/|para|pra|c\/|com|de)?\s*(\d+)/i),
-    area:acha(/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*(?:de\s+)?(?:constru|[áa]rea constru)/i,/(?:[áa]rea constru[íi]da|constru[çc][ãa]o)\s*(?:de|:)?\s*(\d+(?:,\d+)?)/i).replace(",","."),
-    terreno:acha(/terreno\s*(?:de|com|:)?\s*(\d+(?:,\d+)?)\s*m(?![a-df-z])/i,/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*de\s+terreno/i).replace(",",".")
+    area:acha(/(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*[\[(]\s*(?:[áa]rea )?constru/i,/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*(?:de\s+)?(?:constru|[áa]rea constru)/i,/(?:[áa]rea constru[íi]da|constru[çc][ãa]o)\s*(?:de|:)?\s*(\d+(?:,\d+)?)/i).replace(",","."),
+    terreno:acha(/(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*[\[(]\s*terreno/i,/terreno\s*(?:de|com|:)?\s*(\d+(?:,\d+)?)\s*m(?![a-df-z])/i,/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*de\s+terreno/i).replace(",",".")
   };
   const regras={"Piscina":/piscina/i,"Área gourmet":/gourmet/i,"Churrasqueira":/churrasqueira/i,"Quintal":/quintal/i,"Móveis planejados":/planejad/i,
     "Ar-condicionado":/ar[- ]condicionado/i,"Energia solar":/energia solar|placas? solar/i,"Portão eletrônico":/port[ãa]o eletr/i,
@@ -57,9 +57,26 @@ function lerAnuncio(original){
    assim nome, CRECI e telefone de outro corretor ficam de fora. */
 const DA_CASA=/quarto|dormit|su[íi]te|\bsala|\bcopa\b|cozinha|banheiro|\bwc\b|lavabo|[áa]rea|garagem|\bvagas?\b|quintal|piscina|churrasqueira|gourmet|lavanderia|servi[çc]o|varanda|sacada|escrit[óo]rio|despensa|ed[íi]cula|port[ãa]o|\bpiso|forro|\blaje|reformad|planejad|arm[áa]rio|ar[- ]condicionado|energia|solar|corredor|terra[çc]o|closet|c[ôo]modo|\bmur[oa]|cerca|escritura|documenta|financia|fgts|pr[óo]ximo|perto|acabamento|po[çc]o|aquecedor|alarme|c[âa]mera|elevador|portaria|condom[íi]nio|iptu|terreno|constru|m²/i;
 const DE_FORA=/r\$|creci|corretor|contato|whats|telefone|ligue|chame|agende|\bvisit|\d{4,}[-\s]?\d{4}|\(\d{2}\)|#|^(?:casa|apartamento|sobrado|terreno|ch[áa]cara|s[íi]tio)\b.*(?:venda|alug|loca)|^(?:à venda|aluga|vende|bairro|cidade|endere[çc]o|valor|pre[çc]o|descri[çc][ãa]o)\b/i;
+/* arruma as linhas: tira título, preço e contato, abre a lista de "Descrição: a, b e c"
+   e escreve as medidas por extenso */
+const SOBRA=/r\$|creci|corretor|whats|telefone|\d{4,}[-\s]?\d{4}|\(\d{2}\)|#|^(?:casa|apartamento|sobrado|terreno|ch[áa]cara|s[íi]tio)\b.*(?:venda|alug|loca)/i;
+function limparLinhas(linhas){
+  const saida=[];
+  for(const bruta of linhas){
+    let l=bruta.replace(/[*_~]/g,"").replace(/^[^\p{L}\p{N}]+/u,"").trim(), itens=[l];
+    const desc=l.match(/^descri[çc][ãa]o\s*:?\s*(.*)$/i);
+    if(desc)itens=desc[1].split(/,\s+|\s+e\s+(?=[^,]*$)/);
+    for(let x of itens){
+      x=x.replace(/[\s;,.]+$/,"").trim();
+      if(!x||SOBRA.test(x))continue;
+      const m=x.match(/^(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*[\[(]?\s*(?:de\s+)?(terreno|constru\p{L}*|[áa]rea constru\p{L}*)\s*[\])]?$/iu);
+      if(m)x=m[1].replace(/,00$/,"")+" m² de "+(/terreno/i.test(m[2])?"terreno":"construção");
+      x=x[0].toUpperCase()+x.slice(1);
+      if(!saida.some(y=>y.toLowerCase()===x.toLowerCase()))saida.push(x);
+    }
+  }
+  return saida;
+}
 function linhasDaCasa(original){
-  return original.split("\n")
-    .map(l=>l.replace(/[*_~]/g,"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/[\s;,.]+$/,"").trim())
-    .filter(l=>l&&l.length<=90&&DA_CASA.test(l)&&!DE_FORA.test(l))
-    .map(l=>l[0].toUpperCase()+l.slice(1));
+  return limparLinhas(original.split("\n")).filter(l=>l.length<=90&&DA_CASA.test(l)&&!DE_FORA.test(l));
 }
