@@ -76,7 +76,7 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
 </div>
 <label for="endereco">Endereço</label><input id="endereco" placeholder="Rua e número">
-<div id="repetido" role="alert" hidden><p class="aviso">Essa casa já está cadastrada.</p><button type="button" id="abrirRepetido">Abrir a que já existe</button></div>
+<div id="repetido" role="alert" hidden><p class="aviso">Parece que essa casa já está cadastrada.</p><button type="button" id="abrirRepetido">Abrir a que já existe</button></div>
 <div class="linha">
 <div><label for="bairro">Bairro</label><input id="bairro"></div>
 <div><label for="cidade">Cidade</label><input id="cidade" value="Lins"></div>
@@ -212,21 +212,26 @@ $("novasFotos").onchange = async () => {
 };
 
 /* compara endereços sem ligar para maiúsculas, acentos, pontuação e abreviações */
-function chaveEndereco(d) {
-  const limpar = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/n[º°]|\bn\.|\bnumero\b|\bnum\b/g, " ").replace(/[^a-z0-9]+/g, " ")
-    .replace(/\br\b/g, "rua").replace(/\bav\b/g, "avenida").replace(/\btv\b/g, "travessa").replace(/\s+/g, " ").trim();
-  const e = limpar(d.endereco);
-  return e ? e + "|" + limpar(d.cidade) : "";
+const limparTexto = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/n[º°]|\bn\.|\bnumero\b|\bnum\b/g, " ").replace(/[^a-z0-9]+/g, " ")
+  .replace(/\br\b/g, "rua").replace(/\bav\b/g, "avenida").replace(/\btv\b/g, "travessa").replace(/\bjd\b/g, "jardim").replace(/\s+/g, " ").trim();
+/* a casa costuma vir sem endereço: aí valem bairro, cidade, tipo, preço e quartos */
+function mesmaCasa(a, b) {
+  if (limparTexto(a.cidade) !== limparTexto(b.cidade)) return false;
+  const ea = limparTexto(a.endereco), eb = limparTexto(b.endereco);
+  if (ea && eb) return ea === eb;
+  const bairro = limparTexto(a.bairro), preco = (a.preco || "").replace(/,00$/, "").replace(/\D/g, "");
+  return !!bairro && !!preco && bairro === limparTexto(b.bairro) && preco === (b.preco || "").replace(/,00$/, "").replace(/\D/g, "")
+    && a.tipo === b.tipo && (!a.quartos || !b.quartos || a.quartos === b.quartos);
 }
 let repetido = null, confirmado = "";
 function conferirEndereco() {
-  const chave = chaveEndereco({ endereco: $("endereco").value, cidade: $("cidade").value });
-  repetido = chave ? todos.find(i => i.id !== atual?.id && chaveEndereco(i.dados) === chave) || null : null;
+  const d = Object.fromEntries(["tipo", "endereco", "bairro", "cidade", "preco", "quartos"].map(c => [c, $(c).value]));
+  repetido = todos.find(i => i.id !== atual?.id && mesmaCasa(d, i.dados)) || null;
   $("repetido").hidden = !repetido;
-  return repetido ? chave : "";
+  return repetido ? repetido.id : "";
 }
-$("endereco").onchange = $("cidade").onchange = conferirEndereco;
+["endereco", "bairro", "cidade", "preco", "quartos", "tipo"].forEach(c => $(c).addEventListener("change", conferirEndereco));
 $("abrirRepetido").onclick = () => { localStorage.removeItem(chaveRascunho()); abrir(repetido); };
 
 $("ficha").onsubmit = async e => {
@@ -239,7 +244,7 @@ $("ficha").onsubmit = async e => {
   const igual = conferirEndereco();
   if (igual && igual !== confirmado) {
     confirmado = igual;
-    $("fichaAviso").textContent = "Não salvei: esse endereço já existe. Para salvar mesmo assim, toque em Salvar de novo.";
+    $("fichaAviso").textContent = "Não salvei: parece que essa casa já existe. Para salvar mesmo assim, toque em Salvar de novo.";
     return;
   }
   const antes = chaveRascunho();
