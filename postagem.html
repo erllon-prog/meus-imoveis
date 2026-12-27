@@ -57,6 +57,16 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
+<div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
+<script>
+/* tela de aguarde: aparece antes de a página montar, para ela não ver os campos e depois "piscar" */
+function esperar(texto,pronto,voltar){
+  const e=document.getElementById("espera"); e.hidden=!texto; e.classList.toggle("pronto",!!pronto);
+  document.getElementById("esperaTexto").textContent=texto||""; document.getElementById("esperaVoltar").hidden=!voltar;
+}
+let limiteEspera=0;
+if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a publicação...",false,false); limiteEspera=setTimeout(()=>esperar(""),70000)}
+</script>
 <main>
 <p><a href="index.html" style="color:var(--cor);font-weight:700">‹ Meus Imóveis</a></p>
 <h1>Postagem Pronta</h1>
@@ -773,12 +783,13 @@ $("publicar").onclick=async()=>{
   const imagens=[$("imgFeed"),...document.querySelectorAll("#extras img")].slice(0,10);
   if(imagens.length<2){b.textContent="Falta foto"; aviso("⚠️ Coloque pelo menos 2 fotos na casa para publicar."); return}
   const pedido=crypto.randomUUID(), tirar=()=>mudarCasa(c=>c.dados.pubs=(c.dados.pubs||[]).filter(p=>p.pedido!==pedido)).catch(()=>{});
-  const falhou=t=>{b.textContent="Não enviou"; aviso(t)};
+  const falhou=t=>{esperar(""); b.textContent="Não enviou"; aviso(t)};
+  esperar("Enviando as fotos... não feche o app.");
   try{
     const id=new URLSearchParams(location.search).get("imovel");
     if(id){
       const c=await Banco.obter(id);
-      if((c.dados.pubs||[]).some(Envio.recente)){b.textContent="Já está publicando"; aviso("⏳ Essa casa já está sendo publicada. Espere uns minutos e confira no Instagram."); return}
+      if((c.dados.pubs||[]).some(Envio.recente)){b.textContent="Já está publicando"; esperar(""); aviso("⏳ Essa casa já está sendo publicada. Espere uns minutos e confira no Instagram."); return}
     }
     const blobs=imagens.map(i=>{const bin=atob(i.src.split(",")[1]); return new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"})});
     const links=await Banco.linksParaPublicar(blobs);
@@ -792,11 +803,13 @@ $("publicar").onclick=async()=>{
     const cedo=await Promise.race([envio,new Promise(res=>setTimeout(()=>res(null),6000))]);
     if(cedo&&!cedo.ok){await tirar(); falhou("❌ O pedido não foi aceito. Nada foi publicado: tente de novo daqui a pouco."); return}
     b.textContent="✅ Enviado";
+    esperar("Publicando no Instagram e no Facebook... leva até 2 minutos.",false,true);
     aviso("✅ Pronto! Pode voltar para as suas casas. A publicação sai em uns 2 minutos e o app confere sozinho.");
     envio.then(async r=>{
       let j=null; try{j=await r.json()}catch(_){}
-      if(j&&j.igId){await mudarCasa(c=>{const p=(c.dados.pubs||[]).find(p=>p.pedido===pedido); if(p)Envio.completar(p,j)}); aviso("✅ Publicado no Instagram e no Facebook.")}
-    }).catch(()=>{});
+      if(j&&j.igId){await mudarCasa(c=>{const p=(c.dados.pubs||[]).find(p=>p.pedido===pedido); if(p)Envio.completar(p,j)}); aviso("✅ Publicado no Instagram e no Facebook."); esperar("✅ Publicado no Instagram e no Facebook!",true,true)}
+      else esperar("O pedido foi enviado. O app confere sozinho se publicou.",true,true);
+    }).catch(()=>esperar("O pedido foi enviado. O app confere sozinho se publicou.",true,true));
   }catch(_){
     await tirar(); falhou("❌ Não consegui enviar. Confira a internet e tente de novo.");
   }
@@ -874,12 +887,13 @@ $("publicar").onclick=async()=>{
     for(const ref of i.fotos.slice(0,10)){
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; img.ref=ref; fotos.push(img);
     }
-    await limparFotos($("aviso")); $("aviso").textContent="";
+    await limparFotos({set textContent(t){esperar(t)}}); esperar("Montando a arte...");
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro.";
     try{await Promise.race([Promise.all(["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
     if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
-  }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
+    clearTimeout(limiteEspera); esperar("");
+  }catch(_){esperar(""); $("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
 </script>
 <script src="versao.js"></script>
