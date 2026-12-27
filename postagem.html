@@ -499,9 +499,9 @@ function arte(d,W,H){
     escrever(x,d.bairro||d.cidade,cx,b-355,76,claro,{max:larg,peso:"400",fonte:f});
     escrever(x,d.cidade+"/SP",cx,b-288,30,claro,{max:larg,peso:"400"});
     escrever(x,descricao(d).filter(t=>/quarto,|quartos|suíte|Garagem|m²/.test(t)).slice(0,2).join("  ·  "),cx,b-232,28,claro,{max:larg,peso:"400"});
-    x.fillStyle=ouro; x.fillRect(cx-90,b-195,180,2);
-    escrever(x,d.preco,cx,b-138,72,ouro,{max:larg,peso:"400",fonte:f});
-    escrever(x,[d.zap&&"WhatsApp "+d.zap,d.creci&&"CRECI "+d.creci].filter(Boolean).join("  ·  "),cx,b-70,27,claro,{max:larg,peso:"500"});
+    x.fillStyle=ouro; x.fillRect(cx-90,b-202,180,2);
+    escrever(x,d.preco,cx,b-150,72,ouro,{max:larg,peso:"400",fonte:f});
+    escrever(x,d.zap&&"WhatsApp "+d.zap,cx,b-84,42,claro,{max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,cx,b-50,23,claro,{max:larg,peso:"500"});
     if(marca.retrato)caber(x,marca.retrato,900,b-560,300,524,true);
   } else if($("modelo").value==="destaque"){
     const azul="#10324f", laranja="#f08a24";
@@ -514,10 +514,10 @@ function arte(d,W,H){
     caixa(x,W-330,t,290,140,20,"rgba(255,255,255,.95)"); assinaturaTopo(x,d,W-185,t+10,260,120);
     const larg=marca.retrato?640:960;
     escrever(x,d.tipo.toUpperCase()+(d.bairro?" · "+d.bairro.toUpperCase():""),56,y+130,38,"#fff",{alinha:"left",max:larg});
-    escrever(x,d.preco,56,y+210,92,laranja,{alinha:"left",max:larg});
-    escrever(x,[plural(d.quartos,"quarto","quartos"),plural(d.banheiros,"banheiro","banheiros"),plural(d.vagas,"vaga","vagas")].filter(Boolean).join("  |  "),56,y+285,36,"#fff",{alinha:"left",max:larg});
-    escrever(x,"📍 "+d.cidade+"/SP"+(d.destaques.includes("Aceita financiamento")?"  ·  Aceita financiamento":""),56,y+335,28,"#cfe0ee",{alinha:"left",max:larg,peso:"500"});
-    escrever(x,[d.zap&&"Chame: "+d.zap,d.creci&&"CRECI "+d.creci].filter(Boolean).join("   "),56,y+378,30,"#fff",{alinha:"left",max:larg});
+    escrever(x,d.preco,56,y+200,88,laranja,{alinha:"left",max:larg});
+    escrever(x,[plural(d.quartos,"quarto","quartos"),plural(d.banheiros,"banheiro","banheiros"),plural(d.vagas,"vaga","vagas")].filter(Boolean).join("  |  "),56,y+262,34,"#fff",{alinha:"left",max:larg});
+    escrever(x,"📍 "+d.cidade+"/SP"+(d.destaques.includes("Aceita financiamento")?"  ·  Aceita financiamento":""),56,y+304,27,"#cfe0ee",{alinha:"left",max:larg,peso:"500"});
+    escrever(x,d.zap&&"📞 "+d.zap,56,y+350,46,"#fff",{alinha:"left",max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,56,y+387,23,"#cfe0ee",{alinha:"left",max:larg,peso:"500"});
     if(marca.retrato)caber(x,marca.retrato,900,H-pe-520,330,520+pe,true);
   } else if($("modelo").value==="classico"){
     cobrir(x,fotos[0],0,0,W,H);
@@ -530,10 +530,10 @@ function arte(d,W,H){
     x.fillStyle=CREME; x.fillRect(0,y,W,190+pe);
     numeros(x,d,40,y+30,150);
     escrever(x,"📍 "+lugar(d),40,y+140,28,OURO,{alinha:"left",max:430});
-    const cx=marca.retrato?640:780, larg=marca.retrato?290:520;
-    escrever(x,d.creci?"CRECI: "+d.creci:"",cx,y+45,30,MARROM,{max:larg});
-    escrever(x,"AGENDE SUA VISITA",cx,y+95,32,OURO,{max:larg});
-    escrever(x,d.zap?"WhatsApp "+d.zap:"",cx,y+145,30,MARROM,{max:larg});
+    const cx=marca.retrato?630:780, larg=marca.retrato?340:520;
+    escrever(x,d.creci?"CRECI: "+d.creci:"",cx,y+35,28,MARROM,{max:larg});
+    escrever(x,"AGENDE SUA VISITA",cx,y+82,30,OURO,{max:larg});
+    escrever(x,d.zap?"📞 "+d.zap:"",cx,y+138,42,MARROM,{max:larg});
     if(marca.retrato)caber(x,marca.retrato,935,H-pe-560,290,560+pe,true);
   } else {
     const painel=story?600:430, y=H-painel;
@@ -549,7 +549,7 @@ function arte(d,W,H){
     escrever(x,"📍 "+d.cidade+"/SP",56,y+225,30,OURO,{alinha:"left",max:larg});
     numeros(x,d,56,y+262,170);
     x.fillStyle=OURO; x.fillRect(56,y+345,larg,2);
-    escrever(x,[d.zap&&"WhatsApp "+d.zap,d.creci&&"CRECI "+d.creci].filter(Boolean).join("  ·  "),56,y+385,30,MARROM,{alinha:"left",max:larg});
+    escrever(x,d.zap&&"WhatsApp "+d.zap,56,y+378,42,MARROM,{alinha:"left",max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,56,y+416,23,MARROM,{alinha:"left",max:larg,peso:"500"});
     if(marca.retrato)caber(x,marca.retrato,890,y-110,340,540,true);
   }
   return cv.toDataURL("image/jpeg",.92);
