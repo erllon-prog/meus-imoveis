@@ -86,7 +86,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <section>
 <h2>Arte</h2>
 <label for="aModelo">Layout que já vem escolhido</label>
-<select id="aModelo"><option value="novo">Novo (a casa em destaque)</option><option value="luxo">Alto padrão (escuro e dourado)</option><option value="destaque">Destaque (preço grande)</option><option value="classico">Clássico (como hoje)</option></select>
+<select id="aModelo"><option value="classico">Padrão (o original da Maria Silvia)</option><option value="novo">Novo (a casa em destaque)</option><option value="luxo">Alto padrão (escuro e dourado)</option><option value="destaque">Destaque (preço grande)</option></select>
 <label for="aLogo">Trocar o logo (imagem PNG)</label><input id="aLogo" type="file" accept="image/png">
 <label for="aRetrato">Trocar minha foto sem fundo (PNG)</label><input id="aRetrato" type="file" accept="image/png">
 <p id="aImagens" class="suave" aria-live="polite"></p>
@@ -459,7 +459,7 @@ $("filtro").onchange = desenhar;
 
 /* ---- configurações ---- */
 const CHAVE_AJUSTES = "postagem-pronta", CHAVE_GANCHO = "postagem-pronta-gancho";
-const PADRAO = { nome: "Maria Silvia", creci: "293709", zap: "(14) 99725-1637", frase: "✨ Seu novo lar está esperando por você!", modelo: "novo" };
+const PADRAO = { nome: "Maria Silvia", creci: "293709", zap: "(14) 99725-1637", frase: "✨ Seu novo lar está esperando por você!", modelo: "classico" };
 const lerLocal = () => { try { return JSON.parse(localStorage.getItem(CHAVE_AJUSTES)) || {}; } catch (_) { return {}; } };
 const ganchoValido = u => /^https:\/\/hook\.[a-z0-9.]*make\.com\/\w+$/i.test(u);
 async function lerGancho() {
