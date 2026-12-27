@@ -274,6 +274,7 @@ function painelMercado(i) {
   };
   const abrirMercado = el("a", "3. Abrir o Marketplace", "botao");
   abrirMercado.href = "https://www.facebook.com/marketplace/create/rental"; abrirMercado.target = "_blank"; abrirMercado.rel = "noopener";
+  abrirMercado.onclick = () => { if (i.dados.mkt !== "sim") localStorage.setItem("mkt-perguntar-" + i.id, "1"); };
   const feito = i.dados.mkt === "sim";
   p.append(el("p", "Na janela que abrir, toque em \"Salvar imagens\".", "suave"), fotos,
     el("strong", "2. Copie cada parte e cole lá:"), copiar("título", t.titulo), copiar("preço", t.preco), copiar("descrição", t.descricao), abrirMercado,
@@ -286,7 +287,15 @@ function botoesPublicar(i, publicar) {
   const painel = painelMercado(i), mkt = el("button", i.dados.mkt === "sim" ? "✅ No Marketplace" : "Colocar no Marketplace", i.dados.mkt === "sim" ? "feito" : "leve mercado");
   mkt.type = "button";
   mkt.onclick = () => { painel.hidden = !painel.hidden; if (!painel.hidden) painel.preparar(); };
-  return [publicar, mkt, painel];
+  /* não dá para ler o Marketplace, então o app pergunta quando ela volta de lá */
+  const chave = "mkt-perguntar-" + i.id;
+  if (i.dados.mkt === "sim" || !localStorage.getItem(chave)) return [publicar, mkt, painel];
+  const pergunta = el("div", "", "falta"), sim = el("button", "✅ Sim, publiquei", "feito"), nao = el("button", "Ainda não", "leve");
+  sim.type = nao.type = "button";
+  sim.onclick = () => { sim.disabled = true; localStorage.removeItem(chave); i.dados.mkt = "sim"; gravar(i).catch(() => { localStorage.setItem(chave, "1"); sim.disabled = false; alert("Não salvou. Tente de novo."); }); };
+  nao.onclick = () => { localStorage.removeItem(chave); desenhar(); };
+  pergunta.append(el("strong", "Conseguiu publicar no Marketplace?"), sim, nao);
+  return [publicar, pergunta, mkt, painel];
 }
 function desenhar() {
   const f = $("filtro").value;
@@ -522,7 +531,11 @@ async function conferirEnvios() {
   conferindo = false;
   if (falta) relogio = setTimeout(conferirEnvios, 30000);
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("lista").hidden) conferirEnvios(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || $("lista").hidden) return;
+  if (Object.keys(localStorage).some(k => k.startsWith("mkt-perguntar-"))) desenhar();
+  conferirEnvios();
+});
 async function gravar(i) {
   const salvo = await Banco.salvar(i);
   todos = todos.map(x => x.id === salvo.id ? salvo : x); desenhar();

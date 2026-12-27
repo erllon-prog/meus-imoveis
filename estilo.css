@@ -30,3 +30,4 @@ details summary{color:var(--cor)}
 .casa>button.feito{background:#2f6b3a;color:#fff}
 .casa>button.leve.mercado{border:1.5px solid var(--cor);color:var(--cor);text-decoration:none;padding:15px 18px;font-size:18px;margin-top:10px}
 .selo.publicada{display:none}
+.falta>button.feito{background:#2f6b3a;color:#fff}
