@@ -250,6 +250,8 @@ $("ficha").onsubmit = async e => {
     localStorage.removeItem(antes); localStorage.removeItem(chaveRascunho());
     $("postar").href = "postagem.html?imovel=" + encodeURIComponent(atual.id); $("postar").hidden = false;
     $("fichaAviso").textContent = "Salvo.";
+    /* casa nova com foto: já abre a postagem pronta */
+    if (antes === "rascunho-novo" && atual.fotos.length) location.href = $("postar").href;
   } catch (_) {
     rascunho(); $("fichaAviso").textContent = "Não salvou. O texto continua guardado neste aparelho, tente de novo.";
   }

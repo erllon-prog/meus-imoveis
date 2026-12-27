@@ -39,13 +39,15 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 .check{display:flex;gap:10px;align-items:center}.check input{width:24px;height:24px;flex:none}
 [hidden]{display:none!important}
 #pubAviso:not(:empty){border:2px solid var(--cor);border-radius:12px;padding:14px;font-size:20px;text-align:center}
+/* casa que veio do cadastro: só a arte e os botões de enviar */
+.pronta #form>section,.pronta #form>button,.pronta #passosTexto,.pronta #extrasBox{display:none}
 </style>
 </head>
 <body>
 <main>
 <p><a href="index.html" style="color:var(--cor);font-weight:700">‹ Meus Imóveis</a></p>
 <h1>Postagem Pronta</h1>
-<p class="suave">São 3 passos: fotos, dados da casa e o botão verde. O resto sai pronto.</p>
+<p class="suave" id="passosTexto">São 3 passos: fotos, dados da casa e o botão verde. O resto sai pronto.</p>
 
 <form id="form">
 <section>
@@ -115,17 +117,19 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p id="aviso" aria-live="polite"></p>
 </form>
 
+<button type="button" class="leve" id="mudar" hidden>Mudar fotos, dados ou estilo</button>
+
 <div id="resultado" hidden>
 <section>
 <h2>Instagram e Facebook</h2>
-<img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
-<button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
 <p id="semGancho" class="aviso" hidden>Para aparecer o botão Publicar agora, entre em <a href="index.html">Meus Imóveis</a> com o login e volte.</p>
 <div id="publicarBox" hidden>
 <p class="suave">Envia a arte do feed com o texto. Confira tudo antes.</p>
 <button type="button" id="publicar">Publicar agora</button>
 <p id="pubAviso" class="aviso" aria-live="polite"></p>
 </div>
+<img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
+<button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
 </section>
 <section id="extrasBox" hidden>
 <h2>Outras fotos do carrossel</h2>
@@ -207,7 +211,7 @@ $("limpar").onclick=()=>{
   campos.filter(e=>!["nome","creci","zap","cidade","modelo","frase"].includes(e.id)).forEach(e=>{
     if(e.type==="checkbox")e.checked=false; else if(e.tagName==="SELECT")e.selectedIndex=0; else e.value="";
   });
-  $("colado").value=""; $("coladoAviso").textContent=""; mostrarCampos(false); vindoDoCadastro(false); $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
+  $("colado").value=""; $("coladoAviso").textContent=""; mostrarCampos(false); vindoDoCadastro(false); modoPronta(false); $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
   $("resultado").hidden=true; $("aviso").textContent=""; salvar(); scrollTo(0,0);
 };
 
@@ -224,6 +228,8 @@ $("preencherTexto").onclick=()=>{
 };
 
 /* casa que já veio do cadastro não precisa de colar o texto de novo */
+function modoPronta(sim){document.body.classList.toggle("pronta",sim); $("mudar").hidden=!sim}
+$("mudar").onclick=()=>{modoPronta(false); scrollTo(0,0)};
 function vindoDoCadastro(sim){$("contar").hidden=sim; $("titulo2").textContent=sim?"2. Confira os dados da casa":"2. Conte sobre a casa"}
 
 /* os campos só aparecem depois da análise, para a tela ficar limpa */
@@ -535,7 +541,7 @@ $("form").onsubmit=e=>{
   $("iaAviso").textContent="";
   $("resultado").hidden=false;
   prepararPublicar();
-  $("resultado").scrollIntoView({behavior:"smooth"});
+  if(!document.body.classList.contains("pronta"))$("resultado").scrollIntoView({behavior:"smooth"});
 };
 
 $("mandarStory").onclick=async()=>{
@@ -655,7 +661,8 @@ $("publicar").onclick=async()=>{
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; fotos.push(img);
     }
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
-    $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro. Confira os destaques e toque em Criar postagem.";
+    $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro.";
+    if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
   }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
 </script>
