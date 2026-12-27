@@ -533,14 +533,14 @@ const lugar=d=>[d.bairro,d.cidade+"/SP"].filter(Boolean).join(", ").toUpperCase(
 const LETRA="Poppins,-apple-system,sans-serif";
 /* a moldura é o PNG dela (guardado no banco privado): só o preço, os números e o bairro são escritos por cima */
 function padrao(x,d,W,H){
-  const e=W/1320, A=H/e, story=A>1600, t=story?150:0, venda=d.negocio==="Venda";
-  const marrom="#6b4a2b", ouro="#a8893f", m=marca.moldura, b=story?A-110:A;
+  const e=W/1320, A=H/e, story=A>1600, t=0, venda=d.negocio==="Venda";
+  const marrom="#6b4a2b", ouro="#a8893f", m=marca.moldura, b=A;
   const txt=(s,px,py,tam,cor,o={})=>escrever(x,s,px,py,tam,cor,{fonte:LETRA,...o});
   x.save(); x.scale(e,e);
   cobrir(x,fotos[0],0,0,1320,A);
   if(m){
     const k=m.naturalWidth/1320, parte=(y,h,py)=>x.drawImage(m,0,y*k,1320*k,h*k,0,py,1320,h);
-    if(story){parte(0,560,t); parte(560,760,b-760); x.drawImage(m,0,m.naturalHeight-3,1320*k,2,0,b-1,1320,A-b+1)}
+    if(story){parte(0,560,0); parte(560,760,A-760)}
     else parte(0,1320,A-1320);
   }
   /* caixa do preço */
