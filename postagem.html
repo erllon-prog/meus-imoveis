@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postagem Pronta</title>
+<meta name="claude:search" content="Gerador de postagens de imóveis para corretores. A pessoa escolhe fotos, preenche os dados do imóvel e recebe a arte para feed e stories e as legendas para Instagram, Facebook e WhatsApp. Tela única com letras grandes.">
+<style>
+:root{--fundo:#f4f2ee;--cartao:#fff;--texto:#1d2326;--suave:#5c666b;--borda:#d5d0c8;--cor:#0f5c4e;--corTexto:#fff;--aviso:#8a4b00}
+@media (prefers-color-scheme:dark){:root{--fundo:#141819;--cartao:#1e2426;--texto:#eef1f0;--suave:#a6b0b3;--borda:#384144;--cor:#4cc2a8;--corTexto:#08201b;--aviso:#f0b35c}}
+:root[data-theme="light"]{--fundo:#f4f2ee;--cartao:#fff;--texto:#1d2326;--suave:#5c666b;--borda:#d5d0c8;--cor:#0f5c4e;--corTexto:#fff;--aviso:#8a4b00}
+:root[data-theme="dark"]{--fundo:#141819;--cartao:#1e2426;--texto:#eef1f0;--suave:#a6b0b3;--borda:#384144;--cor:#4cc2a8;--corTexto:#08201b;--aviso:#f0b35c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:18px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 14px 60px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:22px;margin:0 0 12px}
+p{margin:0 0 10px}.suave{color:var(--suave);font-size:16px}
+section{background:var(--cartao);border:1px solid var(--borda);border-radius:16px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--fundo);border:1px solid var(--borda);border-radius:10px;padding:12px}
+.linha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{margin:0;font-weight:500;border:1px solid var(--borda);border-radius:999px;padding:8px 14px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.chips input{width:20px;height:20px;accent-color:var(--cor)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 18px;background:var(--cor);color:var(--corTexto);cursor:pointer;width:100%;margin-top:10px}
+button.leve{background:transparent;color:var(--cor);border:2px solid var(--cor)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+.arte{width:100%;max-width:380px;display:block;margin:0 auto;border-radius:10px}
+textarea{min-height:220px;resize:vertical}
+#aviso,.aviso{color:var(--aviso);font-weight:600}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.minis img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.minis button{font-size:15px;padding:10px 4px;margin-top:6px}
+details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px}
+#editor{position:fixed;inset:0;background:var(--fundo);overflow:auto;padding:14px;z-index:5}
+#editor>div{max-width:680px;margin:0 auto}
+#tela{display:block;max-width:100%;max-height:55vh;margin:10px auto;touch-action:none;cursor:crosshair;border-radius:8px}
+.check{display:flex;gap:10px;align-items:center}.check input{width:24px;height:24px;flex:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:var(--cor);font-weight:700">‹ Meus Imóveis</a></p>
+<h1>Postagem Pronta</h1>
+<p class="suave">Escolha as fotos, preencha o imóvel e toque no botão. A arte e os textos saem prontos.</p>
+
+<form id="form">
+<section>
+<h2>1. Fotos</h2>
+<label for="fotos">Escolha até 3 fotos (a primeira é a principal)</label>
+<input id="fotos" type="file" accept="image/*" multiple>
+<p id="fotosInfo" class="suave" aria-live="polite">As fotos não saem do seu aparelho.</p>
+<div class="minis" id="minis"></div>
+</section>
+
+<section>
+<h2>2. O imóvel</h2>
+<div class="linha">
+<div><label for="negocio">Negócio</label><select id="negocio"><option>Venda</option><option>Aluguel</option></select></div>
+<div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
+</div>
+<div class="linha">
+<div><label for="cidade">Cidade</label><input id="cidade" list="cidades" value="Lins"><datalist id="cidades"><option>Lins</option><option>Guaiçara</option><option>Promissão</option><option>Cafelândia</option><option>Getulina</option><option>Sabino</option><option>Guarantã</option></datalist></div>
+<div><label for="bairro">Bairro</label><input id="bairro"></div>
+</div>
+<label for="preco">Preço em reais (vazio = "Consulte")</label>
+<input id="preco" inputmode="numeric" placeholder="350.000">
+<div class="linha">
+<div><label for="quartos">Quartos</label><input id="quartos" type="number" min="0" inputmode="numeric"></div>
+<div><label for="suites">Suítes</label><input id="suites" type="number" min="0" inputmode="numeric"></div>
+<div><label for="banheiros">Banheiros</label><input id="banheiros" type="number" min="0" inputmode="numeric"></div>
+<div><label for="vagas">Vagas de garagem</label><input id="vagas" type="number" min="0" inputmode="numeric"></div>
+<div><label for="area">Área construída (m²)</label><input id="area" type="number" min="0" inputmode="numeric"></div>
+<div><label for="terreno">Terreno (m²)</label><input id="terreno" type="number" min="0" inputmode="numeric"></div>
+</div>
+<label>Destaques</label>
+<div class="chips" id="chips"></div>
+<label for="extra">Outro detalhe (opcional)</label>
+<input id="extra" placeholder="perto da escola, reformada...">
+</section>
+
+<section>
+<h2>3. Seus dados (fica salvo)</h2>
+<label for="nome">Seu nome</label><input id="nome">
+<div class="linha">
+<div><label for="creci">CRECI</label><input id="creci" placeholder="000000-F"></div>
+<div><label for="zap">WhatsApp</label><input id="zap" inputmode="tel" placeholder="(14) 90000-0000"></div>
+</div>
+</section>
+
+<button type="submit">Criar postagem</button>
+<button type="button" class="leve" id="limpar">Começar outro imóvel</button>
+<p id="aviso" aria-live="polite"></p>
+</form>
+
+<div id="resultado" hidden>
+<section>
+<h2>Arte para o feed</h2>
+<img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
+<button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
+</section>
+<section>
+<h2>Arte para os stories</h2>
+<img id="imgStory" class="arte" alt="Arte do imóvel para os stories">
+<button type="button" data-salvar="imgStory" data-nome="imovel-story.jpg" hidden>Salvar imagem</button>
+<p class="suave">No iPhone, também dá para segurar o dedo na imagem e salvar em Fotos.</p>
+</section>
+<section>
+<h2>Instagram</h2><textarea id="tInsta" aria-label="Legenda do Instagram"></textarea>
+<button type="button" data-copiar="tInsta">Copiar</button>
+<button type="button" class="leve" id="ia" hidden>Deixar o texto mais caprichado (IA)</button>
+<p id="iaAviso" class="aviso" aria-live="polite"></p>
+</section>
+<section><h2>Facebook</h2><textarea id="tFace" aria-label="Texto do Facebook"></textarea><button type="button" data-copiar="tFace">Copiar</button></section>
+<section><h2>WhatsApp</h2><textarea id="tZap" aria-label="Mensagem do WhatsApp"></textarea><button type="button" data-copiar="tZap">Copiar</button></section>
+<section id="publicarBox" hidden>
+<h2>Publicar no Instagram e Facebook</h2>
+<p class="suave">Envia a arte do feed com as legendas acima. Confira tudo antes.</p>
+<button type="button" id="publicar">Publicar agora</button>
+<p id="pubAviso" class="aviso" aria-live="polite"></p>
+</section>
+<p class="suave">Antes de publicar, confira preço e medidas, e se há autorização por escrito do proprietário para anunciar.</p>
+</div>
+
+<details id="config" hidden>
+<summary>Configuração da publicação (fazer uma vez)</summary>
+<label for="gancho">Endereço do webhook do Make</label>
+<input id="gancho" type="url" placeholder="https://hook...make.com/...">
+<p id="ganchoAviso" class="suave"></p>
+</details>
+</main>
+
+<div id="editor" role="dialog" aria-modal="true" aria-label="Apagar logo" hidden><div>
+<h2>Apagar logo</h2>
+<p class="suave">Passe o dedo (ou o mouse) por cima da marca, cobrindo ela toda. Funciona melhor em logos pequenos, sobre céu, parede ou chão.</p>
+<canvas id="tela"></canvas>
+<label class="check"><input type="checkbox" id="autorizo">O parceiro autorizou o uso desta foto</label>
+<button type="button" id="apagar">Apagar o que marquei</button>
+<button type="button" class="leve" id="voltarOriginal">Voltar à foto original</button>
+<button type="button" class="leve" id="fechar">Pronto</button>
+<p id="editorAviso" class="aviso" aria-live="polite"></p>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DESTAQUES = ["Piscina","Área gourmet","Churrasqueira","Quintal","Móveis planejados","Ar-condicionado","Energia solar","Portão eletrônico","Aceita financiamento","Perto do centro"];
+DESTAQUES.forEach((d,i)=>{
+  const l=document.createElement("label"), c=document.createElement("input");
+  c.type="checkbox"; c.value=d; c.id="d"+i; l.append(c,d); $("chips").append(l);
+});
+
+/* salva o que foi digitado neste aparelho */
+const campos=[...document.querySelectorAll("#form input:not([type=file]),#form select")];
+const CHAVE="postagem-pronta";
+try{const s=JSON.parse(localStorage.getItem(CHAVE)||"{}");
+  campos.forEach(e=>{if(e.id in s){e.type==="checkbox"?e.checked=s[e.id]:e.value=s[e.id]}})}catch(_){}
+function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(Object.fromEntries(campos.map(e=>[e.id,e.type==="checkbox"?e.checked:e.value]))))}catch(_){}}
+$("form").addEventListener("input",salvar);
+$("limpar").onclick=()=>{
+  campos.filter(e=>!["nome","creci","zap","cidade"].includes(e.id)).forEach(e=>{
+    if(e.type==="checkbox")e.checked=false; else if(e.tagName==="SELECT")e.selectedIndex=0; else e.value="";
+  });
+  $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
+  $("resultado").hidden=true; $("aviso").textContent=""; salvar(); scrollTo(0,0);
+};
+
+let fotos=[];
+$("fotos").onchange=async()=>{
+  const arqs=[...$("fotos").files].slice(0,3); fotos=[];
+  let falhas=0;
+  for(const f of arqs){
+    const url=URL.createObjectURL(f), img=new Image(); img.src=url;
+    try{await img.decode(); img.original=img; fotos.push(img)}catch(_){falhas++}
+  }
+  $("fotosInfo").textContent=fotos.length+" foto(s) carregada(s)."+(falhas?" "+falhas+" não abriu: tente outra ou envie em JPG.":"");
+  $("resultado").hidden=true; minis();
+};
+
+function minis(){
+  $("minis").replaceChildren(...fotos.map((f,i)=>{
+    const d=document.createElement("div"), img=new Image(), b=document.createElement("button");
+    img.src=f.src; img.alt="Foto "+(i+1); b.type="button"; b.textContent="Apagar logo"; b.onclick=()=>abrirEditor(i);
+    d.append(img,b); return d;
+  }));
+}
+
+/* apagador de logo: preenche a área marcada com as cores em volta */
+const tela=$("tela"), base=document.createElement("canvas"), mascara=document.createElement("canvas");
+let atual=0, riscando=false, anterior=null, marcou=false;
+function carregar(img){
+  const e=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+  tela.width=base.width=mascara.width=Math.round(img.naturalWidth*e);
+  tela.height=base.height=mascara.height=Math.round(img.naturalHeight*e);
+  base.getContext("2d").drawImage(img,0,0,base.width,base.height);
+  limparMarca();
+}
+function limparMarca(){
+  mascara.getContext("2d").clearRect(0,0,mascara.width,mascara.height);
+  tela.getContext("2d").drawImage(base,0,0); marcou=false;
+}
+function abrirEditor(i){
+  atual=i; $("autorizo").checked=false; $("editorAviso").textContent=""; $("editor").hidden=false; carregar(fotos[i]);
+}
+function riscar(ev){
+  const r=tela.getBoundingClientRect(), k=tela.width/r.width;
+  const p=[(ev.clientX-r.left)*k,(ev.clientY-r.top)*k], a=anterior||p;
+  for(const [cv,cor] of [[mascara,"#000"],[tela,"rgba(230,40,40,.45)"]]){
+    const x=cv.getContext("2d");
+    x.strokeStyle=cor; x.lineWidth=28*k; x.lineCap="round"; x.beginPath(); x.moveTo(...a); x.lineTo(p[0]+.1,p[1]); x.stroke();
+  }
+  anterior=p; marcou=true;
+}
+tela.onpointerdown=ev=>{riscando=true; anterior=null; tela.setPointerCapture(ev.pointerId); riscar(ev)};
+tela.onpointermove=ev=>{if(riscando)riscar(ev)};
+tela.onpointerup=tela.onpointercancel=()=>{riscando=false};
+
+function preencher(){
+  const W=base.width,H=base.height, m=mascara.getContext("2d").getImageData(0,0,W,H).data;
+  let x0=W,y0=H,x1=0,y1=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[(y*W+x)*4+3]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  x0=Math.max(0,x0-4);y0=Math.max(0,y0-4);x1=Math.min(W-1,x1+4);y1=Math.min(H-1,y1+4);
+  const w=x1-x0+1,h=y1-y0+1, ctx=base.getContext("2d"), dado=ctx.getImageData(x0,y0,w,h), px=dado.data;
+  const falta=new Uint8Array(w*h), alvo=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[((y+y0)*W+x+x0)*4+3]){falta[y*w+x]=1;alvo.push(y*w+x)}
+  if(alvo.length>w*h*.98)return false;
+  const viz=i=>{const x=i%w,v=[];if(x>0)v.push(i-1);if(x<w-1)v.push(i+1);if(i>=w)v.push(i-w);if(i<w*(h-1))v.push(i+w);return v};
+  const media=(i,lista)=>{for(let c=0;c<3;c++){let t=0;for(const j of lista)t+=px[j*4+c];px[i*4+c]=t/lista.length}};
+  /* de fora para dentro */
+  let resto=alvo;
+  while(resto.length){
+    const agora=[],depois=[];
+    for(const i of resto){const v=viz(i).filter(j=>!falta[j]); v.length?agora.push([i,v]):depois.push(i)}
+    if(!agora.length)return false;
+    for(const [i,v] of agora)media(i,v);
+    for(const [i] of agora)falta[i]=0;
+    resto=depois;
+  }
+  /* suaviza e devolve um pouco de grão */
+  const vs=alvo.map(viz);
+  const f=Float32Array.from(px);
+  for(let n=0;n<220;n++)for(let k=0;k<alvo.length;k++){
+    const i=alvo[k]*4, v=vs[k];
+    for(let c=0;c<3;c++){let t=0;for(const j of v)t+=f[j*4+c];f[i+c]+=1.9*(t/v.length-f[i+c])}
+  }
+  for(const i of alvo)for(let c=0;c<3;c++)px[i*4+c]=f[i*4+c];
+  for(const i of alvo){const g=(Math.random()-.5)*8;for(let c=0;c<3;c++)px[i*4+c]+=g}
+  ctx.putImageData(dado,x0,y0); return true;
+}
+async function trocarFoto(src){
+  const img=new Image(); img.src=src; await img.decode();
+  img.original=fotos[atual].original; fotos[atual]=img; $("resultado").hidden=true; minis();
+}
+$("apagar").onclick=async()=>{
+  const av=$("editorAviso");
+  if(!marcou){av.textContent="Primeiro marque o logo com o dedo.";return}
+  if(!$("autorizo").checked){av.textContent="Confirme que o parceiro autorizou o uso da foto.";return}
+  av.textContent="Apagando, aguarde..."; await new Promise(r=>setTimeout(r,60));
+  if(!preencher()){av.textContent="A área marcada é grande demais. Marque só o logo.";limparMarca();return}
+  await trocarFoto(base.toDataURL("image/jpeg",.92)); limparMarca();
+  av.textContent="Pronto. Se ficou algum resto, marque e apague de novo. Depois toque em Criar postagem.";
+};
+$("voltarOriginal").onclick=async()=>{
+  await trocarFoto(fotos[atual].original.src); carregar(fotos[atual]); $("editorAviso").textContent="Foto original de volta.";
+};
+$("fechar").onclick=()=>{$("editor").hidden=true};
+
+function dados(){
+  const v=id=>$(id).value.trim();
+  const d={}; ["negocio","tipo","cidade","bairro","quartos","suites","banheiros","vagas","area","terreno","extra","nome","creci","zap"].forEach(k=>d[k]=v(k));
+  const n=Number(v("preco").replace(/[^\d,]/g,"").replace(",","."));
+  d.preco=n?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:n%1?2:0})+(d.negocio==="Aluguel"?"/mês":""):"Consulte o valor";
+  d.destaques=[...document.querySelectorAll("#chips input:checked")].map(c=>c.value);
+  if(d.extra)d.destaques.push(d.extra);
+  return d;
+}
+const plural=(n,um,varios)=>Number(n)>0?n+" "+(Number(n)===1?um:varios):"";
+function caracteristicas(d){
+  return [plural(d.quartos,"quarto","quartos"),plural(d.suites,"suíte","suítes"),plural(d.banheiros,"banheiro","banheiros"),
+    plural(d.vagas,"vaga","vagas"),Number(d.area)>0?d.area+" m² construídos":"",Number(d.terreno)>0?"terreno de "+d.terreno+" m²":""].filter(Boolean);
+}
+const local=d=>[d.bairro,d.cidade].filter(Boolean).join(", ");
+const titulo=d=>d.tipo+(d.negocio==="Venda"?" à venda":" para alugar");
+const assinatura=d=>[d.nome,d.creci&&"CRECI "+d.creci,d.zap&&"WhatsApp "+d.zap].filter(Boolean).join(" · ");
+const tag=s=>"#"+s.normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase();
+
+function textos(d){
+  const c=caracteristicas(d), onde=local(d);
+  const lista=[...c,...d.destaques].map(x=>"✔️ "+x).join("\n");
+  const tags=[tag(d.tipo+d.cidade),tag("imoveis"+d.cidade),tag(d.cidade+"sp"),tag(d.negocio==="Venda"?"avenda":"aluguel"),"#corretordeimoveis"].join(" ");
+  $("tInsta").value=`🏡 ${titulo(d)}${onde?" · "+onde:""}\n\n${lista}\n\n💰 ${d.preco}\n\n📲 Chame no WhatsApp e agende sua visita!\n${assinatura(d)}\n\n${tags}`;
+  $("tFace").value=`${titulo(d)}${onde?" · "+onde:""}!\n\n${lista}\n\nValor: ${d.preco}\n\nQuer conhecer? Me chame e combinamos uma visita.\n${assinatura(d)}`;
+  $("tZap").value=`Olá! Separei este imóvel para você:\n\n*${titulo(d)}*${onde?"\n📍 "+onde:""}\n${[...c,...d.destaques].map(x=>"• "+x).join("\n")}\n💰 *${d.preco}*\n\nPosso agendar uma visita?\n${assinatura(d)}`;
+}
+
+function cobrir(x,img,px,py,w,h){
+  const e=Math.max(w/img.naturalWidth,h/img.naturalHeight), sw=w/e, sh=h/e;
+  x.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,px,py,w,h);
+}
+function linhas(x,texto,max){
+  const out=[""];
+  for(const p of texto.split(" ")){
+    const t=(out[out.length-1]+" "+p).trim();
+    if(x.measureText(t).width>max&&out[out.length-1])out.push(p); else out[out.length-1]=t;
+  }
+  return out;
+}
+function arte(d,W,H){
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const x=cv.getContext("2d"), story=H>1500;
+  const topo=story?220:0, baixo=story?200:0;
+  const fotoH=story?900:760;
+  x.fillStyle="#0f3d35"; x.fillRect(0,0,W,H);
+  if(fotos.length>1){
+    const hp=Math.round(fotoH*.7), resto=fotos.slice(1), w=W/resto.length;
+    cobrir(x,fotos[0],0,topo,W,hp);
+    resto.forEach((f,i)=>cobrir(x,f,i*w+(i?3:0),topo+hp+6,w-(i?3:0),fotoH-hp-6));
+  } else cobrir(x,fotos[0],0,topo,W,fotoH);
+
+  x.textBaseline="top";
+  const selo=d.negocio==="Venda"?"À VENDA":"PARA ALUGAR";
+  x.font="bold 40px -apple-system,sans-serif";
+  x.fillStyle="#f2c14e"; x.fillRect(40,topo+40,x.measureText(selo).width+56,76);
+  x.fillStyle="#14201d"; x.fillText(selo,68,topo+58);
+
+  let y=topo+fotoH+40;
+  const escreve=(t,tam,cor,peso,maxLin)=>{
+    if(!t)return;
+    x.font=`${peso} ${tam}px -apple-system,sans-serif`; x.fillStyle=cor;
+    linhas(x,t,W-112).slice(0,maxLin).forEach(l=>{x.fillText(l,56,y,W-112); y+=tam*1.22});
+    y+=14;
+  };
+  escreve(d.tipo,62,"#fff","bold",1);
+  escreve([d.bairro,d.cidade+" - SP"].filter(Boolean).join(" · "),38,"#b9d8cf","normal",2);
+  escreve(caracteristicas(d).join("  •  "),36,"#fff","normal",2);
+  if(story)escreve(d.destaques.join("  •  "),34,"#b9d8cf","normal",3);
+  escreve(d.preco,70,"#f2c14e","bold",1);
+
+  const rodape=H-baixo-100;
+  x.fillStyle="#fff"; x.fillRect(0,rodape,W,100);
+  x.fillStyle="#14201d"; x.font="bold 34px -apple-system,sans-serif";
+  x.fillText(assinatura(d),56,rodape+32,W-112);
+  return cv.toDataURL("image/jpeg",.9);
+}
+
+$("form").onsubmit=e=>{
+  e.preventDefault(); salvar();
+  if(!fotos.length){$("aviso").textContent="Escolha pelo menos uma foto no passo 1.";return}
+  const d=dados();
+  $("aviso").textContent=d.creci?"":"Atenção: preencha o CRECI, ele precisa aparecer no anúncio.";
+  textos(d);
+  $("imgFeed").src=arte(d,1080,1350);
+  $("imgStory").src=arte(d,1080,1920);
+  $("iaAviso").textContent="";
+  $("resultado").hidden=false;
+  prepararPublicar();
+  $("resultado").scrollIntoView({behavior:"smooth"});
+};
+
+document.querySelectorAll("[data-copiar]").forEach(b=>b.onclick=async()=>{
+  const t=$(b.dataset.copiar);
+  let ok=false;
+  try{await navigator.clipboard.writeText(t.value);ok=true}catch(_){t.select();ok=document.execCommand("copy")}
+  b.textContent=ok?"Copiado!":"Selecione o texto e copie";
+  setTimeout(()=>b.textContent="Copiar",2000);
+});
+
+/* publicação: envia a arte e as legendas para um cenário do Make.
+   Só funciona com o arquivo aberto direto no navegador, fora do Claude. */
+const CHAVE_GANCHO="postagem-pronta-gancho";
+const ganchoValido=u=>/^https:\/\/hook\.[a-z0-9.]*make\.com\/\w+$/i.test(u);
+const lerGancho=()=>$("gancho").value.trim();
+let armado=false;
+function prepararPublicar(){
+  armado=false; $("publicar").disabled=false; $("publicar").textContent="Publicar agora"; $("pubAviso").textContent="";
+  $("publicarBox").hidden=!!window.claude?.use||!ganchoValido(lerGancho());
+}
+if(!window.claude?.use){
+  $("config").hidden=false;
+  try{$("gancho").value=localStorage.getItem(CHAVE_GANCHO)||""}catch(_){}
+  $("gancho").oninput=()=>{
+    const u=lerGancho();
+    $("ganchoAviso").textContent=!u?"":ganchoValido(u)?"Salvo.":"Esse endereço não parece ser um webhook do Make.";
+    try{localStorage.setItem(CHAVE_GANCHO,u)}catch(_){}
+    prepararPublicar();
+  };
+}
+$("publicar").onclick=async()=>{
+  const b=$("publicar");
+  if(!armado){armado=true; b.textContent="Toque de novo para confirmar"; return}
+  b.disabled=true; b.textContent="Enviando...";
+  const bin=atob($("imgFeed").src.split(",")[1]), envio=new FormData();
+  envio.append("foto",new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"}),"imovel.jpg");
+  envio.append("instagram",$("tInsta").value);
+  envio.append("facebook",$("tFace").value);
+  try{
+    const r=await fetch(lerGancho(),{method:"POST",body:envio});
+    if(!r.ok)throw 0;
+    b.textContent="Enviado"; $("pubAviso").textContent="Enviado para publicação. Em um minuto, confira no Instagram e no Facebook.";
+  }catch(_){
+    b.textContent="Não confirmado"; $("pubAviso").textContent="Não deu para confirmar o envio. Antes de tentar de novo, confira no Instagram se já saiu (para tentar, toque em Criar postagem).";
+  }
+};
+
+/* recursos extras: só aparecem quando a página roda como artifact no Claude */
+(async()=>{
+  if(!window.claude?.use)return;
+  claude.use("downloads").then(dl=>{
+    if(!dl)return;
+    document.querySelectorAll("[data-salvar]").forEach(b=>{
+      b.hidden=false;
+      b.onclick=async()=>{
+        const bin=atob($(b.dataset.salvar).src.split(",")[1]);
+        const blob=new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"});
+        try{await dl.save({filename:b.dataset.nome,data:blob})}catch(_){}
+      };
+    });
+  });
+  const sample=await claude.use("sample");
+  if(!sample)return;
+  $("ia").hidden=false;
+  $("ia").onclick=async()=>{
+    const antes=$("tInsta").value;
+    $("ia").disabled=true; $("iaAviso").textContent="Escrevendo...";
+    try{
+      const r=await sample("Reescreva esta legenda de Instagram de um imóvel, em português do Brasil, mais atraente e calorosa, com poucos emojis. Não invente nenhuma informação que não esteja no texto. Mantenha preço, medidas, nome, CRECI, telefone e hashtags exatamente como estão. Responda só com a legenda.\n\n"+antes);
+      $("tInsta").value=r.text; $("iaAviso").textContent="Pronto. Confira antes de publicar.";
+    }catch(e){
+      $("tInsta").value=antes; $("iaAviso").textContent="Não foi possível agora. O texto original continua aqui.";
+    }
+    $("ia").disabled=false;
+  };
+})();
+</script>
+<script src="config.js"></script>
+<script src="dados.js"></script>
+<script>
+/* preenche a postagem com o imóvel cadastrado */
+(async()=>{
+  const id=new URLSearchParams(location.search).get("imovel");
+  if(!id)return;
+  try{
+    if(!await Banco.iniciar()){location.href="index.html";return}
+    const i=await Banco.obter(id); if(!i)throw 0;
+    ["negocio","tipo","cidade","bairro","preco","quartos","suites","banheiros","vagas","area","terreno"].forEach(c=>$(c).value=i.dados[c]||"");
+    $("extra").value=""; document.querySelectorAll("#chips input").forEach(c=>c.checked=false);
+    fotos=[];
+    for(const ref of i.fotos.slice(0,3)){
+      const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; fotos.push(img);
+    }
+    minis(); salvar();
+    $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro. Confira os destaques e toque em Criar postagem.";
+  }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
+})();
+</script>
+</body>
+</html>

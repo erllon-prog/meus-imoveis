@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Imóveis">
+<meta name="robots" content="noindex">
+<title>Meus Imóveis</title>
+<style>
+:root{--fundo:#f4f2ee;--cartao:#fff;--texto:#1d2326;--suave:#5c666b;--borda:#d5d0c8;--cor:#0f5c4e;--corTexto:#fff;--aviso:#8a4b00}
+@media (prefers-color-scheme:dark){:root{--fundo:#141819;--cartao:#1e2426;--texto:#eef1f0;--suave:#a6b0b3;--borda:#384144;--cor:#4cc2a8;--corTexto:#08201b;--aviso:#f0b35c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:18px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:28px;margin:0 0 10px}h2{font-size:20px;margin:0 0 8px}
+.suave{color:var(--suave);font-size:16px}.aviso{color:var(--aviso);font-weight:600}
+section,.cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:16px;padding:16px;margin-top:14px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--fundo);border:1px solid var(--borda);border-radius:10px;padding:12px}
+.linha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;background:var(--cor);color:var(--corTexto);width:100%;margin-top:10px;cursor:pointer}
+.leve{background:transparent;color:var(--cor);border:2px solid var(--cor)}
+.cartao{display:block;width:100%;text-align:left;color:var(--texto);font-weight:400}
+.etapa{display:inline-block;border:1px solid var(--cor);color:var(--cor);border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
+.check{display:flex;gap:12px;align-items:center;font-weight:400;margin:10px 0}.check input{width:24px;height:24px;flex:none}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.minis img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.minis button{font-size:14px;padding:8px;margin-top:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p id="modo" class="aviso" hidden>Modo de teste: os dados ficam só neste aparelho.</p>
+
+<form id="login" hidden>
+<h1>Entrar</h1>
+<label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+<label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+<button>Entrar</button><p id="loginAviso" class="aviso"></p>
+</form>
+
+<div id="lista" hidden>
+<h1>Meus Imóveis</h1>
+<button id="novo">＋ Novo imóvel</button>
+<label for="filtro">Mostrar etapa</label><select id="filtro"></select>
+<div id="cartoes"></div>
+<button id="sair" class="leve">Sair</button>
+</div>
+
+<form id="ficha" hidden>
+<button type="button" class="leve" id="voltar">‹ Voltar</button>
+<section>
+<label for="etapa">Etapa</label><select id="etapa"></select>
+</section>
+<section>
+<h2>Fotos da visita</h2>
+<input id="novasFotos" type="file" accept="image/*" multiple aria-label="Adicionar fotos">
+<div class="minis" id="minis"></div>
+</section>
+<section>
+<h2>Imóvel</h2>
+<div class="linha">
+<div><label for="negocio">Negócio</label><select id="negocio"><option>Venda</option><option>Aluguel</option></select></div>
+<div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
+</div>
+<label for="endereco">Endereço</label><input id="endereco">
+<div class="linha">
+<div><label for="bairro">Bairro</label><input id="bairro"></div>
+<div><label for="cidade">Cidade</label><input id="cidade" value="Lins"></div>
+</div>
+<label for="preco">Preço (R$)</label><input id="preco" inputmode="numeric">
+<div class="linha">
+<div><label for="quartos">Quartos</label><input id="quartos" type="number" min="0"></div>
+<div><label for="suites">Suítes</label><input id="suites" type="number" min="0"></div>
+<div><label for="banheiros">Banheiros</label><input id="banheiros" type="number" min="0"></div>
+<div><label for="vagas">Vagas</label><input id="vagas" type="number" min="0"></div>
+<div><label for="area">Construção (m²)</label><input id="area" type="number" min="0"></div>
+<div><label for="terreno">Terreno (m²)</label><input id="terreno" type="number" min="0"></div>
+</div>
+<label for="obs">Anotações</label><textarea id="obs" rows="4"></textarea>
+</section>
+<section>
+<h2>Proprietário</h2>
+<label for="dono">Nome</label><input id="dono">
+<label for="donoFone">Telefone</label><input id="donoFone" type="tel">
+</section>
+<section>
+<h2>Documentos recebidos</h2>
+<div id="docs"></div>
+</section>
+<button>Salvar</button>
+<a class="botao leve" id="postar" hidden>Criar postagem</a>
+<p id="fichaAviso" class="aviso" aria-live="polite"></p>
+</form>
+</main>
+<script src="config.js"></script>
+<script src="dados.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ETAPAS = ["Visita","Documentação","Pronto para anunciar","Anunciado","Em negociação","Contrato","Vendido / Alugado","Arquivado"];
+const DOCS = ["Autorização de venda assinada","Matrícula atualizada","Certidão negativa de IPTU","Quitação do condomínio","Documentos pessoais dos proprietários","Certidão de estado civil","Certidões negativas dos vendedores","Habite-se"];
+const CAMPOS = ["negocio","tipo","endereco","bairro","cidade","preco","quartos","suites","banheiros","vagas","area","terreno","obs","dono","donoFone"];
+ETAPAS.forEach(e => { $("etapa").add(new Option(e)); });
+["Todas", ...ETAPAS].forEach(e => $("filtro").add(new Option(e)));
+DOCS.forEach((d, i) => {
+  const l = document.createElement("label"), c = document.createElement("input");
+  l.className = "check"; c.type = "checkbox"; c.value = d; c.id = "doc" + i; l.append(c, d); $("docs").append(l);
+});
+
+let atual = null, fotos = [], todos = [], enviando = 0;
+const mostrar = id => ["login","lista","ficha"].forEach(t => $(t).hidden = t !== id);
+const el = (tag, texto, classe) => { const e = document.createElement(tag); e.textContent = texto; if (classe) e.className = classe; return e; };
+
+async function lista() {
+  mostrar("lista"); $("sair").hidden = Banco.teste;
+  try { todos = await Banco.listar(); desenhar(); }
+  catch (_) { $("cartoes").replaceChildren(el("p", "Sem conexão. Tente de novo.", "aviso")); }
+}
+function desenhar() {
+  const f = $("filtro").value, itens = todos.filter(i => f === "Todas" || i.etapa === f);
+  $("cartoes").replaceChildren(...(itens.length ? itens.map(i => {
+    const d = i.dados, b = el("button", "", "cartao");
+    const faltam = DOCS.length - (d.docs || []).length;
+    b.append(el("h2", [d.tipo, d.bairro || d.endereco].filter(Boolean).join(" · ")),
+      el("span", i.etapa, "etapa"),
+      el("div", [d.preco && "R$ " + d.preco, d.dono, faltam ? faltam + " documento(s) sem marcar" : "documentos completos"].filter(Boolean).join(" · "), "suave"));
+    b.onclick = () => abrir(i);
+    return b;
+  }) : [el("p", "Nenhum imóvel aqui ainda.", "suave")]));
+}
+
+/* rascunho: não perde o que foi digitado se o iPhone fechar a página */
+const chaveRascunho = () => "rascunho-" + (atual?.id || "novo");
+function coletar() {
+  const dados = Object.fromEntries(CAMPOS.map(c => [c, $(c).value.trim()]));
+  dados.docs = [...$("docs").querySelectorAll(":checked")].map(c => c.value);
+  return { id: atual?.id, criado_em: atual?.criado_em, etapa: $("etapa").value, dados, fotos };
+}
+function preencher(i) {
+  $("etapa").value = i.etapa;
+  CAMPOS.forEach(c => { if (i.dados[c] !== undefined) $(c).value = i.dados[c]; });
+  $("docs").querySelectorAll("input").forEach(c => c.checked = (i.dados.docs || []).includes(c.value));
+}
+function abrir(imovel) {
+  atual = imovel || null; $("ficha").reset(); fotos = [...(imovel?.fotos || [])];
+  if (imovel) preencher(imovel);
+  let r; try { r = JSON.parse(localStorage.getItem(chaveRascunho())); } catch (_) {}
+  if (r) { preencher(r); fotos = r.fotos || fotos; }
+  $("fichaAviso").textContent = r ? "Recuperei o que não tinha sido salvo. Toque em Salvar." : "";
+  $("postar").hidden = !atual; if (atual) $("postar").href = "postagem.html?imovel=" + encodeURIComponent(atual.id);
+  mostrar("ficha"); minis(); scrollTo(0, 0);
+}
+function rascunho() { try { localStorage.setItem(chaveRascunho(), JSON.stringify(coletar())); } catch (_) {} }
+$("ficha").addEventListener("input", e => { if (e.target.id !== "novasFotos") { rascunho(); $("postar").hidden = true; } });
+
+async function minis() {
+  const itens = await Promise.all(fotos.map(async (ref, n) => {
+    const d = document.createElement("div"), img = new Image(), b = el("button", "Tirar", "leve");
+    img.alt = "Foto " + (n + 1); b.type = "button";
+    b.onclick = () => { fotos = fotos.filter(f => f !== ref); rascunho(); $("postar").hidden = true; minis(); };
+    try { img.src = await Banco.urlFoto(ref); } catch (_) {}
+    d.append(img, b); return d;
+  }));
+  $("minis").replaceChildren(...itens);
+}
+/* reduz a foto antes de guardar, para caber no plano gratuito */
+async function reduzir(arquivo) {
+  const img = new Image(); img.src = URL.createObjectURL(arquivo); await img.decode();
+  const e = Math.min(1, (Banco.teste ? 900 : 1600) / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement("canvas"); cv.width = img.naturalWidth * e; cv.height = img.naturalHeight * e;
+  cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+  return new Promise(r => cv.toBlob(r, "image/jpeg", .82));
+}
+$("novasFotos").onchange = async () => {
+  const arquivos = [...$("novasFotos").files];
+  let falhas = 0; enviando++;
+  for (const [n, a] of arquivos.entries()) {
+    $("fichaAviso").textContent = `Enviando foto ${n + 1} de ${arquivos.length}...`;
+    try { fotos.push(await Banco.guardarFoto(await reduzir(a))); rascunho(); await minis(); } catch (_) { falhas++; }
+  }
+  enviando--; $("novasFotos").value = ""; $("postar").hidden = true;
+  $("fichaAviso").textContent = falhas ? falhas + " foto(s) não foram. Tente de novo." : "Fotos adicionadas. Toque em Salvar.";
+};
+
+$("ficha").onsubmit = async e => {
+  e.preventDefault();
+  if (enviando) { $("fichaAviso").textContent = "Espere as fotos terminarem."; return; }
+  const antes = chaveRascunho();
+  $("fichaAviso").textContent = "Salvando...";
+  try {
+    atual = await Banco.salvar(coletar());
+    localStorage.removeItem(antes); localStorage.removeItem(chaveRascunho());
+    $("postar").href = "postagem.html?imovel=" + encodeURIComponent(atual.id); $("postar").hidden = false;
+    $("fichaAviso").textContent = "Salvo.";
+  } catch (_) {
+    rascunho(); $("fichaAviso").textContent = "Não salvou. O texto continua guardado neste aparelho, tente de novo.";
+  }
+};
+
+$("novo").onclick = () => abrir();
+$("voltar").onclick = lista;
+$("filtro").onchange = desenhar;
+$("sair").onclick = async () => { await Banco.sair(); mostrar("login"); };
+$("login").onsubmit = async e => {
+  e.preventDefault(); $("loginAviso").textContent = "Entrando...";
+  try { await Banco.entrar($("email").value, $("senha").value); $("senha").value = ""; lista(); }
+  catch (_) { $("loginAviso").textContent = "Não entrou. Confira e-mail e senha."; }
+};
+
+$("modo").hidden = !Banco.teste;
+Banco.iniciar().then(logada => logada ? lista() : mostrar("login"))
+  .catch(() => { $("modo").hidden = false; $("modo").textContent = "Sem conexão. Recarregue a página."; });
+</script>
+</body>
+</html>

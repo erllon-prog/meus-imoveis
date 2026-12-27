@@ -1,0 +1,61 @@
+/* Acesso aos dados: Supabase quando configurado, senão modo de teste no aparelho. */
+window.Banco = (() => {
+  const teste = !CONFIG.url || !CONFIG.chave;
+  const CHAVE = "imoveis-teste";
+  let sb;
+
+  const local = {
+    ler: () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || []; } catch (_) { return []; } },
+    gravar: l => localStorage.setItem(CHAVE, JSON.stringify(l))
+  };
+  const ok = r => { if (r.error) throw r.error; return r.data; };
+
+  async function iniciar() {
+    if (teste) return true;
+    await new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      s.onload = res; s.onerror = rej; document.head.append(s);
+    });
+    sb = supabase.createClient(CONFIG.url, CONFIG.chave);
+    return !!(await sb.auth.getSession()).data.session;
+  }
+
+  return {
+    teste, iniciar,
+    entrar: async (email, password) => ok(await sb.auth.signInWithPassword({ email, password })),
+    sair: async () => sb.auth.signOut(),
+    async listar() {
+      if (teste) return local.ler();
+      return ok(await sb.from("imoveis").select("*").order("criado_em", { ascending: false }));
+    },
+    async obter(id) { return (await this.listar()).find(i => i.id === id); },
+    async salvar(imovel) {
+      if (teste) {
+        const l = local.ler();
+        const n = { ...imovel, id: imovel.id || crypto.randomUUID() };
+        const p = l.findIndex(i => i.id === n.id);
+        p < 0 ? l.unshift(n) : l[p] = n;
+        local.gravar(l);
+        return n;
+      }
+      const { id, etapa, dados, fotos } = imovel;
+      const q = id ? sb.from("imoveis").update({ etapa, dados, fotos }).eq("id", id)
+                   : sb.from("imoveis").insert({ etapa, dados, fotos });
+      return ok(await q.select().single());
+    },
+    /* recebe um Blob JPEG e devolve a referência guardada no cadastro */
+    async guardarFoto(blob) {
+      if (teste) return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+      const uid = (await sb.auth.getUser()).data.user.id;
+      const caminho = uid + "/" + crypto.randomUUID() + ".jpg";
+      ok(await sb.storage.from("fotos").upload(caminho, blob, { contentType: "image/jpeg" }));
+      return caminho;
+    },
+    async urlFoto(ref) {
+      if (teste) return ref;
+      const blob = ok(await sb.storage.from("fotos").download(ref));
+      return URL.createObjectURL(blob);
+    }
+  };
+})();
