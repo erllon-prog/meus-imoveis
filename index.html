@@ -44,14 +44,14 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <div id="lista" hidden>
 <h1>Meus Imóveis</h1>
 <button id="novo">＋ Novo imóvel</button>
-<label for="filtro">Mostrar etapa</label><select id="filtro"></select>
+<select id="filtro" hidden></select>
 <div id="cartoes"></div>
 <button id="sair" class="leve">Sair</button>
 </div>
 
 <form id="ficha" hidden>
 <button type="button" class="leve" id="voltar">‹ Voltar</button>
-<section>
+<section hidden>
 <label for="etapa">Etapa</label><select id="etapa"></select>
 </section>
 <section>
@@ -124,7 +124,6 @@ function desenhar() {
     const d = i.dados, b = el("button", "", "cartao");
     const faltam = DOCS.length - (d.docs || []).length;
     b.append(el("h2", [d.tipo, d.bairro || d.endereco].filter(Boolean).join(" · ")),
-      el("span", i.etapa, "etapa"),
       el("div", [d.preco && "R$ " + d.preco, d.dono, faltam ? faltam + " documento(s) sem marcar" : "documentos completos"].filter(Boolean).join(" · "), "suave"));
     b.onclick = () => abrir(i);
     return b;
