@@ -41,6 +41,9 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #pubAviso:not(:empty){border:2px solid var(--cor);border-radius:12px;padding:14px;font-size:20px;text-align:center}
 /* casa que veio do cadastro: só a arte e os botões de enviar */
 .pronta #form>section,.pronta #form>button,.pronta #passosTexto,.pronta #extrasBox{display:none}
+#previa{width:100%}
+#semGancho a{color:var(--cor)}
+#previa[readonly]{opacity:.85;resize:none}
 </style>
 </head>
 <body>
@@ -129,6 +132,9 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p id="pubAviso" class="aviso" aria-live="polite"></p>
 </div>
 <img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
+<label for="previa">Texto que vai na publicação</label>
+<textarea id="previa" readonly></textarea>
+<button type="button" class="leve" id="revisar">Revisar texto</button>
 <button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
 </section>
 <section id="extrasBox" hidden>
@@ -540,9 +546,20 @@ $("form").onsubmit=e=>{
   $("extrasBox").hidden=fotos.length<2;
   $("iaAviso").textContent="";
   $("resultado").hidden=false;
+  travarTexto();
   prepararPublicar();
   if(!document.body.classList.contains("pronta"))$("resultado").scrollIntoView({behavior:"smooth"});
 };
+
+/* o texto aparece travado; "Revisar texto" libera a edição, que vale para Instagram e Facebook */
+function ajustarPrevia(){const p=$("previa"); p.style.height="auto"; p.style.height=p.scrollHeight+4+"px"}
+function travarTexto(){const p=$("previa"); p.value=$("tInsta").value; p.readOnly=true; $("revisar").textContent="Revisar texto"; ajustarPrevia()}
+$("revisar").onclick=()=>{
+  const p=$("previa");
+  p.readOnly=!p.readOnly; $("revisar").textContent=p.readOnly?"Revisar texto":"Pronto, terminei";
+  if(!p.readOnly)p.focus();
+};
+$("previa").oninput=()=>{$("tInsta").value=$("tFace").value=$("previa").value; ajustarPrevia()};
 
 $("mandarStory").onclick=async()=>{
   const bin=atob($("imgStory").src.split(",")[1]);
