@@ -27,6 +27,8 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 .minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .minis img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .minis button{font-size:14px;padding:8px;margin-top:4px}
+.minis .foto{position:relative}
+.minis .flag{position:absolute;top:6px;left:6px;background:#a8893f;color:#fff;font-size:13px;font-weight:700;border-radius:20px;padding:4px 10px}
 [hidden]{display:none!important}
 .casa{padding:12px}.casa img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px;background:var(--fundo)}
 .casa .preco{font-size:24px;font-weight:700}
@@ -200,7 +202,14 @@ async function minis() {
     img.alt = "Foto " + (n + 1); b.type = "button";
     b.onclick = () => { fotos = fotos.filter(f => f !== ref); rascunho(); $("postar").hidden = true; minis(); };
     try { img.src = await Banco.urlFoto(ref); } catch (_) {}
-    d.append(img, b); return d;
+    const moldura = el("div"); moldura.className = "foto"; moldura.append(img);
+    if (n === 0) { const f = el("span", "⭐ Capa"); f.className = "flag"; moldura.append(f); d.append(moldura, b); }
+    else {
+      const c = el("button", "⭐ Ser a capa", "leve"); c.type = "button";
+      c.onclick = () => { fotos = [ref, ...fotos.filter(f => f !== ref)]; rascunho(); $("postar").hidden = true; minis(); $("fichaAviso").textContent = "Capa trocada. Toque em Salvar."; };
+      d.append(moldura, c, b);
+    }
+    return d;
   }));
   $("minis").replaceChildren(...itens);
 }
