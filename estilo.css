@@ -31,3 +31,8 @@ details summary{color:var(--cor)}
 .casa>button.leve.mercado{border:1.5px solid var(--cor);color:var(--cor);text-decoration:none;padding:15px 18px;font-size:18px;margin-top:10px}
 .selo.publicada{display:none}
 .falta>button.feito{background:#2f6b3a;color:#fff}
+.mais{margin-top:10px;border-top:1px solid var(--borda)}
+.mais>summary{text-align:center;padding:14px;font-size:17px;color:var(--suave);cursor:pointer}
+.mais>button.leve,.mais>a.botao{margin-top:8px}
+.par{display:flex;gap:8px}.par>*{flex:1;margin:0;padding:12px 8px;font-size:16px;text-align:center}
+.casa:not(.vendida) .selo.excluida{display:none}
