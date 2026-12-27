@@ -65,7 +65,8 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <div><label for="negocio">Negócio</label><select id="negocio"><option>Venda</option><option>Aluguel</option></select></div>
 <div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
 </div>
-<label for="endereco">Endereço</label><input id="endereco">
+<label for="endereco">Endereço</label><input id="endereco" placeholder="Rua e número">
+<div id="repetido" role="alert" hidden><p class="aviso">Essa casa já está cadastrada.</p><button type="button" id="abrirRepetido">Abrir a que já existe</button></div>
 <div class="linha">
 <div><label for="bairro">Bairro</label><input id="bairro"></div>
 <div><label for="cidade">Cidade</label><input id="cidade" value="Lins"></div>
@@ -143,7 +144,7 @@ function preencher(i) {
   $("docs").querySelectorAll("input").forEach(c => c.checked = (i.dados.docs || []).includes(c.value));
 }
 function abrir(imovel) {
-  atual = imovel || null; $("ficha").reset(); fotos = [...(imovel?.fotos || [])];
+  atual = imovel || null; confirmado = ""; repetido = null; $("repetido").hidden = true; $("ficha").reset(); fotos = [...(imovel?.fotos || [])];
   if (imovel) preencher(imovel);
   let r; try { r = JSON.parse(localStorage.getItem(chaveRascunho())); } catch (_) {}
   if (r) { preencher(r); fotos = r.fotos || fotos; }
@@ -183,13 +184,38 @@ $("novasFotos").onchange = async () => {
   $("fichaAviso").textContent = falhas ? falhas + " foto(s) não foram. Tente de novo." : "Fotos adicionadas. Toque em Salvar.";
 };
 
+/* compara endereços sem ligar para maiúsculas, acentos, pontuação e abreviações */
+function chaveEndereco(d) {
+  const limpar = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/n[º°]|\bn\.|\bnumero\b|\bnum\b/g, " ").replace(/[^a-z0-9]+/g, " ")
+    .replace(/\br\b/g, "rua").replace(/\bav\b/g, "avenida").replace(/\btv\b/g, "travessa").replace(/\s+/g, " ").trim();
+  const e = limpar(d.endereco);
+  return e ? e + "|" + limpar(d.cidade) : "";
+}
+let repetido = null, confirmado = "";
+function conferirEndereco() {
+  const chave = chaveEndereco({ endereco: $("endereco").value, cidade: $("cidade").value });
+  repetido = chave ? todos.find(i => i.id !== atual?.id && chaveEndereco(i.dados) === chave) || null : null;
+  $("repetido").hidden = !repetido;
+  return repetido ? chave : "";
+}
+$("endereco").onchange = $("cidade").onchange = conferirEndereco;
+$("abrirRepetido").onclick = () => { localStorage.removeItem(chaveRascunho()); abrir(repetido); };
+
 $("ficha").onsubmit = async e => {
   e.preventDefault();
   if (enviando) { $("fichaAviso").textContent = "Espere as fotos terminarem."; return; }
+  const igual = conferirEndereco();
+  if (igual && igual !== confirmado) {
+    confirmado = igual;
+    $("fichaAviso").textContent = "Não salvei: esse endereço já existe. Para salvar mesmo assim, toque em Salvar de novo.";
+    return;
+  }
   const antes = chaveRascunho();
   $("fichaAviso").textContent = "Salvando...";
   try {
     atual = await Banco.salvar(coletar());
+    todos = [atual, ...todos.filter(i => i.id !== atual.id)]; $("repetido").hidden = true;
     localStorage.removeItem(antes); localStorage.removeItem(chaveRascunho());
     $("postar").href = "postagem.html?imovel=" + encodeURIComponent(atual.id); $("postar").hidden = false;
     $("fichaAviso").textContent = "Salvo.";
