@@ -62,7 +62,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #previa[readonly]{opacity:.85;resize:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=41">
+<link rel="stylesheet" href="estilo.css?v=43">
 </head>
 <body>
 <div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
@@ -76,7 +76,7 @@ let limiteEspera=0;
 if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a publicação...",false,false); limiteEspera=setTimeout(()=>esperar(""),70000)}
 </script>
 <main>
-<p><a href="index.html" style="color:var(--cor);font-weight:700">‹ Meus Imóveis</a></p>
+<a href="index.html" class="voltar">‹ Meus Imóveis</a>
 <h1>Postagem Pronta</h1>
 <p class="suave" id="passosTexto">São 3 passos: fotos, dados da casa e o botão verde. O resto sai pronto.</p>
 
