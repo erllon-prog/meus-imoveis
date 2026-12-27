@@ -481,7 +481,7 @@ function linhas(x,texto,max){
   }
   return out;
 }
-const marca={logo:null,retrato:null};
+const marca={logo:null,retrato:null,moldura:null};
 const OURO="#a8893f", MARROM="#6b4a2b", CREME="#f1ecdf";
 function caixa(x,px,py,w,h,r,cor){x.fillStyle=cor;x.beginPath();x.roundRect(px,py,w,h,r);x.fill()}
 function escrever(x,t,px,py,tam,cor,{peso="bold",max=1000,alinha="center",fonte="-apple-system,sans-serif"}={}){
@@ -531,46 +531,31 @@ function assinaturaTopo(x,d,cx,py,w,h){
 }
 const lugar=d=>[d.bairro,d.cidade+"/SP"].filter(Boolean).join(", ").toUpperCase();
 const LETRA="Poppins,-apple-system,sans-serif";
-const pecas={};
-const pecasProntas=Promise.all(["topo","banho","quarto","vaga","pin","zap","trama"].map(async n=>{const i=new Image(); i.src="arte/"+n+".png?v=35"; try{await i.decode(); pecas[n]=i}catch(_){}}));
+/* a moldura é o PNG dela (guardado no banco privado): só o preço, os números e o bairro são escritos por cima */
 function padrao(x,d,W,H){
-  const e=W/1320, A=H/e, story=A>1600, t=story?190:0, b=A-(story?230:0), venda=d.negocio==="Venda";
-  const creme="#f1ede1", claro="#f6f4ee", marrom="#6b4a2b", ouro="#a8893f";
+  const e=W/1320, A=H/e, story=A>1600, t=story?150:0, venda=d.negocio==="Venda";
+  const marrom="#6b4a2b", ouro="#a8893f", m=marca.moldura, b=story?A-110:A;
   const txt=(s,px,py,tam,cor,o={})=>escrever(x,s,px,py,tam,cor,{fonte:LETRA,...o});
   x.save(); x.scale(e,e);
   cobrir(x,fotos[0],0,0,1320,A);
-  /* zigue-zague, brasão, nome e logo: recortados da arte original dela */
-  if(pecas.topo)x.drawImage(pecas.topo,0,t);
+  if(m){
+    const k=m.naturalWidth/1320, parte=(y,h,py)=>x.drawImage(m,0,y*k,1320*k,h*k,0,py,1320,h);
+    if(story){parte(0,560,t); parte(560,760,b-760); x.drawImage(m,0,m.naturalHeight-3,1320*k,2,0,b-1,1320,A-b+1)}
+    else parte(0,1320,A-1320);
+  }
   /* caixa do preço */
   x.shadowColor="rgba(0,0,0,.22)"; x.shadowBlur=18; x.shadowOffsetY=6; caixa(x,255,t+292,802,154,42,"rgba(241,237,225,.96)"); x.shadowColor="transparent";
   txt(venda?"OPORTUNIDADE DE INVESTIMENTO:":"VALOR DO ALUGUEL:",656,t+335,46,marrom,{max:770});
   txt(d.preco,656,t+398,52,ouro,{max:770});
-  /* rodapé: mesmas posições da original; os desenhos são os dela */
-  const peca=(n,px,py)=>{if(pecas[n])x.drawImage(pecas[n],px,py)};
-  x.fillStyle="#ece7da"; x.fillRect(560,b-172,760,172+A-b);
-  if(pecas.trama){
-    for(let py=b-216;py<A;py+=168)x.drawImage(pecas.trama,572,py);
-    x.save(); x.translate(0,b-220); x.rotate(-Math.PI/2); for(let px=0;px<580;px+=168)x.drawImage(pecas.trama,-26,px,26,Math.min(168,598-px)); x.restore();
-  }
-  caixa(x,-40,b-216,611,216+A-b+40,22,"#f5f5f5");
-  let casa=0;
-  [["banho",d.banheiros,34,76],["quarto",d.quartos,206,82],["vaga",d.vagas,384,88]].filter(([,n])=>Number(n)>0).forEach(([tipo,n,px,larg])=>{
-    const ix=[34,206,384][casa]+(larg>82&&casa!==2?-6:0), nx=[127,305,484][casa];
-    if(casa){x.fillStyle="#a99a8c"; x.fillRect([188,368][casa-1],b-187,2,83)}
-    peca(tipo,tipo==="banho"?[34,213,394][casa]:tipo==="quarto"?[31,206,387][casa]:[28,203,384][casa],b-(1320-(tipo==="quarto"?1150:1142)));
-    txt(String(n).padStart(2,"0"),nx,b-134,34,ouro,{alinha:"left",peso:"300"}); casa++;
+  /* números nos lugares dos ícones; sem a informação, o ícone é coberto com um pedaço liso do próprio rodapé */
+  [[d.banheiros,127,20,160],[d.quartos,305,192,170],[d.vagas,484,370,185]].forEach(([n,nx,ix,larg])=>{
+    if(Number(n)>0)txt(String(n).padStart(2,"0"),nx,b-134,34,ouro,{alinha:"left",peso:"300"});
+    else if(m){const k=m.naturalWidth/1320; x.drawImage(m,200*k,1222*k,larg*k,90*k,ix,b-183,larg,90)}
   });
-  peca("pin",49,b-82);
-  txt(lugar(d),103,b-54,27,ouro,{alinha:"left",max:450});
-  const creci=/^\d+$/.test(d.creci)?Number(d.creci).toLocaleString("pt-BR"):d.creci;
-  txt(creci&&"CRECI: "+creci,798,b-144,31,marrom,{max:380});
-  txt("AGENDE SUA VISITA",798,b-96,34,ouro,{max:420});
-  if(d.zap){
-    peca("zap",632,b-69);
-    txt(d.zap,689,b-46,37,marrom,{alinha:"left",max:310});
-  }
-  if(marca.retrato){const h=645, l=h*marca.retrato.naturalWidth/marca.retrato.naturalHeight; x.drawImage(marca.retrato,1300-l,A-h,l,h)}
+  txt(lugar(d),103,b-52,27,ouro,{alinha:"left",max:455});
   x.restore();
+  /* sem a moldura (outro aparelho sem acesso): ao menos o contato aparece */
+  if(!m){caixa(x,0,H-190*e,W,190*e,0,"#ece7da"); escrever(x,[d.zap,d.creci&&"CRECI "+d.creci].filter(Boolean).join("  ·  "),W/2,H-95*e,40,marrom,{max:W-60})}
 }
 function arte(d,W,H){
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
@@ -857,7 +842,7 @@ $("publicar").onclick=async()=>{
   const id=new URLSearchParams(location.search).get("imovel");
   try{
     const logada=await Banco.iniciar();
-    if(logada)for(const nome of ["logo","retrato"]){
+    if(logada)for(const nome of ["logo","retrato","moldura"]){
       try{
         const url=await Banco.lerMarca(nome); if(!url)continue;
         const img=new Image(); img.src=url; await img.decode(); marca[nome]=img;
@@ -892,7 +877,7 @@ $("publicar").onclick=async()=>{
     await limparFotos($("aviso")); $("aviso").textContent="";
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro.";
-    try{await Promise.race([Promise.all([pecasProntas,...["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))]),new Promise(r=>setTimeout(r,3000))])}catch(_){}
+    try{await Promise.race([Promise.all(["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
     if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
   }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
