@@ -212,5 +212,6 @@ $("modo").hidden = !Banco.teste;
 Banco.iniciar().then(logada => logada ? lista() : mostrar("login"))
   .catch(() => { $("modo").hidden = false; $("modo").textContent = "Sem conexão. Recarregue a página."; });
 </script>
+<script src="versao.js"></script>
 </body>
 </html>
