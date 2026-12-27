@@ -179,6 +179,7 @@ const el = (tag, texto, classe) => { const e = document.createElement(tag); e.te
 
 /* só estes campos saem do cadastro para o site */
 const PUBLICOS = ["negocio","tipo","bairro","cidade","preco","quartos","suites","banheiros","vagas","area","terreno","obs"];
+let ajustesConta = null;
 let siteAtivo = false, fila = Promise.resolve();
 function atualizarSite() {
   fila = fila.then(async () => {
@@ -212,7 +213,7 @@ async function conferirSite() {
 }
 async function lista() {
   mostrar("lista"); $("sair").hidden = Banco.teste;
-  try { todos = await Banco.listar(); desenhar(); conferirSite(); conferirEnvios(); }
+  try { ajustesConta = await Banco.lerAjustes().catch(() => null); todos = await Banco.listar(); desenhar(); conferirSite(); conferirEnvios(); }
   catch (_) { $("cartoes").replaceChildren(el("p", "Sem conexão. Tente de novo.", "aviso")); }
 }
 /* quanto do anúncio está preenchido: serve de aviso, nunca impede de publicar */
@@ -248,6 +249,45 @@ function marcaSite(i) {
   l.append(c, document.createTextNode("Mostrar no meu site"));
   return l;
 }
+/* Marketplace: a Meta não aceita envio automático, então o app separa fotos e textos */
+function textosMercado(i) {
+  const d = i.dados, a = { ...PADRAO, ...lerLocal(), ...(ajustesConta || {}) };
+  const titulo = [d.tipo || "Casa", d.negocio === "Aluguel" ? "para alugar" : "à venda", d.bairro ? "no " + d.bairro : "", d.cidade ? "em " + d.cidade : ""].filter(Boolean).join(" ");
+  const corpo = d.obs || [titulo, d.quartos && d.quartos + " quarto(s)", d.preco && "R$ " + d.preco].filter(Boolean).join("\n");
+  return { titulo, preco: (d.preco || "").split(",")[0].replace(/\D/g, ""), descricao: corpo + "\n\n" + a.nome + " - Corretora de Imóveis CRECI " + a.creci + "\n📞 " + a.zap + "\n" + a.frase };
+}
+function painelMercado(i) {
+  const p = el("div", "", "falta"), t = textosMercado(i), aviso = el("p", "", "aviso");
+  p.hidden = true;
+  const botao = (texto, acao, classe) => { const b = el("button", texto, classe); b.type = "button"; b.onclick = acao; return b; };
+  const copiar = (nome, valor) => botao("Copiar " + nome, () => navigator.clipboard.writeText(valor).then(() => aviso.textContent = "✅ Copiado: " + nome + ". Agora cole no Marketplace.", () => aviso.textContent = "Não consegui copiar."), "leve");
+  let arquivos = null;
+  const fotos = botao("Preparando as fotos...", () => navigator.share({ files: arquivos }).catch(() => {}));
+  fotos.disabled = true;
+  p.preparar = async () => {
+    if (arquivos) return;
+    try {
+      arquivos = await Promise.all(i.fotos.slice(0, 10).map(async (ref, n) => new File([await (await fetch(await Banco.urlFoto(ref))).blob()], "casa-" + (n + 1) + ".jpg", { type: "image/jpeg" })));
+      if (!navigator.canShare?.({ files: arquivos })) { fotos.hidden = true; aviso.textContent = "Para as fotos, abra o app no iPhone."; return; }
+      fotos.textContent = "1. Salvar as " + arquivos.length + " fotos"; fotos.disabled = false;
+    } catch (_) { arquivos = null; fotos.textContent = "Não consegui preparar as fotos"; }
+  };
+  const abrirMercado = el("a", "3. Abrir o Marketplace", "botao");
+  abrirMercado.href = "https://www.facebook.com/marketplace/create/rental"; abrirMercado.target = "_blank"; abrirMercado.rel = "noopener";
+  const feito = i.dados.mkt === "sim";
+  p.append(el("p", "Na janela que abrir, toque em \"Salvar imagens\".", "suave"), fotos,
+    el("strong", "2. Copie cada parte e cole lá:"), copiar("título", t.titulo), copiar("preço", t.preco), copiar("descrição", t.descricao), abrirMercado,
+    botao(feito ? "Desmarcar: não está no Marketplace" : "✅ Já publiquei no Marketplace", () => { i.dados.mkt = feito ? "" : "sim"; gravar(i).catch(() => aviso.textContent = "Não salvou."); }, "leve"), aviso);
+  return p;
+}
+function botoesPublicar(i, publicar) {
+  const noFeed = estado(i, "fb") === "publicada" && estado(i, "ig") === "publicada";
+  if (noFeed) { publicar.textContent = "✅ No Face e Insta"; publicar.classList.add("feito"); }
+  const painel = painelMercado(i), mkt = el("button", i.dados.mkt === "sim" ? "✅ No Marketplace" : "Colocar no Marketplace", i.dados.mkt === "sim" ? "feito" : "leve mercado");
+  mkt.type = "button";
+  mkt.onclick = () => { painel.hidden = !painel.hidden; if (!painel.hidden) painel.preparar(); };
+  return [publicar, mkt, painel];
+}
 function desenhar() {
   const f = $("filtro").value;
   const casas = todos.filter(i => f !== "ativas" || !i.dados.vendida || temPendencia(i));
@@ -256,14 +296,14 @@ function desenhar() {
     const d = i.dados, c = el("section", "", "casa"), img = new Image();
     img.alt = "";
     if (i.fotos[0]) Banco.urlFoto(i.fotos[0]).then(u => img.src = u).catch(() => img.remove());
-    const publicar = el("button", i.fotos[0] ? "Publicar esta casa" : "Colocar fotos"), editar = el("button", "Corrigir dados", "leve");
+    const publicar = el("button", i.fotos[0] ? "Publicar no Face e Insta" : "Colocar fotos"), editar = el("button", "Corrigir dados", "leve");
     if (pubs(i).some(Envio.recente)) { publicar.textContent = "⏳ Publicando..."; publicar.disabled = true; }
     publicar.onclick = () => i.fotos[0] ? location.href = "postagem.html?imovel=" + encodeURIComponent(i.id) : abrir(i);
     editar.onclick = () => abrir(i);
     if (i.fotos[0]) c.append(img);
     if (!d.vendida) c.append(...seloCompleto(i));
     c.append(el("div", d.preco ? "R$ " + d.preco : "Sem preço", "preco"),
-      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), ...(d.vendida ? [editar] : [publicar, ...(i.fotos[0] ? [marcaSite(i)] : []), editar]), ...extrasDoCartao(i));
+      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), ...(d.vendida ? [editar] : [...(i.fotos[0] ? [...botoesPublicar(i, publicar), marcaSite(i)] : [publicar]), editar]), ...extrasDoCartao(i));
     return c;
   }) : [el("p", todos.length ? "Nenhuma casa ativa. Em \"Mostrar\", escolha Todas." : "Nenhuma casa ainda. Toque no botão acima para começar.", "suave")]));
 }
@@ -458,7 +498,7 @@ const estado = (i, rede) => {
   const e = pubs(i).map(p => p[rede]?.estado).filter(Boolean);
   return !e.length ? "" : e.includes("pendente") ? "pendente" : e.includes("enviando") ? "enviando" : e.includes("publicada") ? "publicada" : "excluida";
 };
-const temPendencia = i => estado(i, "fb") === "pendente" || estado(i, "ig") === "pendente";
+const temPendencia = i => estado(i, "fb") === "pendente" || estado(i, "ig") === "pendente" || i.dados.mkt === "pendente";
 /* comentário vale mais que curtida: mostra interesse de verdade */
 function nota(i) {
   const n = [...pubs(i)].reverse().find(p => p.numeros)?.numeros;
@@ -491,6 +531,7 @@ async function gravar(i) {
 async function venderCasa(i, aviso) {
   aviso.textContent = "⏳ Excluindo, espere...";
   i.dados.vendida = "sim";
+  if (i.dados.mkt === "sim") i.dados.mkt = "pendente";
   for (const p of pubs(i)) {
     if (p.fb && p.fb.estado !== "excluida") {
       let ok = false;
@@ -520,7 +561,14 @@ function extrasDoCartao(i) {
     const e = estado(i, rede);
     if (e) selos.append(el("span", nome + ": " + { publicada: "publicada", pendente: "falta excluir", excluida: "excluída", enviando: pubs(i).some(Envio.recente) ? "publicando..." : "não confirmada, confira" }[e], "selo " + e));
   }
+  if (i.dados.mkt) selos.append(el("span", "Marketplace: " + (i.dados.mkt === "sim" ? "publicada" : "falta excluir"), "selo " + (i.dados.mkt === "sim" ? "publicada" : "pendente")));
   itens.push(selos);
+  if (i.dados.mkt === "pendente") {
+    const abrirLink = el("a", "Abrir meus anúncios para apagar", "botao leve"), feito = el("button", "Já apaguei no Marketplace", "leve");
+    abrirLink.href = "https://www.facebook.com/marketplace/you/selling"; abrirLink.target = "_blank"; abrirLink.rel = "noopener";
+    feito.type = "button"; feito.onclick = () => { i.dados.mkt = ""; gravar(i).catch(() => aviso.textContent = "Não salvou."); };
+    itens.push(el("p", "⚠️ Falta apagar no Marketplace.", "aviso"), abrirLink, feito);
+  }
 
   for (const p of pubs(i)) for (const [rede, nome, reserva] of [["ig", "Instagram", "https://www.instagram.com/corretora.mariasilvia/"], ["fb", "Facebook", "https://www.facebook.com/"]]) {
     if (p[rede]?.estado !== "pendente") continue;
@@ -541,7 +589,7 @@ function extrasDoCartao(i) {
     d.append(b); itens.push(d);
   }
 
-  const venda = el("button", i.dados.vendida ? "Voltar para as ativas" : pubs(i).length ? "Vendi: excluir publicações" : "Marcar como vendida", "leve");
+  const venda = el("button", i.dados.vendida ? "Voltar para as ativas" : pubs(i).length || i.dados.mkt ? "Vendi: excluir publicações" : "Marcar como vendida", "leve");
   venda.type = "button";
   let armado = false;
   venda.onclick = () => {
