@@ -729,20 +729,25 @@ $("publicar").onclick=async()=>{
   if(imagens.length<2){b.textContent="Falta foto"; $("pubAviso").textContent="⚠️ Coloque pelo menos 2 fotos na casa para publicar."; return}
   try{
     const blobs=imagens.map(i=>{const bin=atob(i.src.split(",")[1]); return new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"})});
-    $("pubAviso").textContent="⏳ Enviando "+blobs.length+" fotos, espere...";
+    $("pubAviso").textContent="⏳ Enviando "+blobs.length+" fotos. Leva até 2 minutos: não toque de novo.";
     const links=await Banco.linksParaPublicar(blobs);
     const r=await fetch(lerGancho(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       instagram:$("tInsta").value, facebook:$("tFace").value,
       fotos:links.map(url=>({type:"url",url})),
       arquivos:links.map(u=>({media_type:"IMAGE",image_url:u}))
     })});
-    if(!r.ok)throw 0;
+    if(!r.ok)throw new Error("make");
     /* guarda o número de cada publicação, para depois excluir e ver os resultados */
     let j={}; try{j=JSON.parse(await r.text())}catch(_){}
     await registrarPublicacao(j);
     b.textContent="✅ Enviado"; $("pubAviso").textContent="✅ Enviado para publicação. Em um minuto, confira no Instagram e no Facebook.";
-  }catch(_){
-    b.textContent="Não confirmado"; $("pubAviso").textContent="❌ Não deu para confirmar o envio. Antes de tentar de novo, confira no Instagram se já saiu (para tentar, toque em Criar postagem).";
+  }catch(e){
+    /* o navegador do iPhone desiste depois de 1 minuto, mas a publicação continua */
+    const falhou=e.message==="make";
+    b.textContent=falhou?"Falhou":"Publicando...";
+    $("pubAviso").textContent=falhou
+      ?"❌ Falhou no meio do caminho: pode ter saído só no Facebook. Confira nos dois antes de tentar outra vez."
+      :"⏳ Está demorando, mas provavelmente vai sair. NÃO publique de novo: espere 2 minutos e confira no Instagram.";
   }
 };
 
