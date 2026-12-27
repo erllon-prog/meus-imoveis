@@ -583,9 +583,9 @@ function maisOpcoes(i, primeiros) {
   return [...extras.filter(x => x.fora), mais];
 }
 function falta(texto, abrirEm, aoApagar) {
-  const caixa = el("div", "", "falta"), linha = el("div", "", "par"), abrirLink = el("a", "Abrir e apagar", "botao leve"), feito = el("button", "Já apaguei", "leve");
+  const caixa = el("div", "", "falta"), linha = el("div", "", "par"), abrirLink = el("a", "Ainda não: abrir para apagar", "botao leve"), feito = el("button", "✅ Sim, já apaguei", "feito");
   abrirLink.href = abrirEm; abrirLink.target = "_blank"; abrirLink.rel = "noopener"; feito.type = "button"; feito.onclick = aoApagar;
-  linha.append(abrirLink, feito); caixa.append(el("p", texto, "aviso"), linha); caixa.fora = true;
+  linha.append(feito, abrirLink); caixa.append(el("p", texto, "aviso"), linha); caixa.fora = true;
   return caixa;
 }
 function extrasDoCartao(i) {
@@ -610,13 +610,13 @@ function extrasDoCartao(i) {
       el("p", "No Facebook, abra o anúncio, toque em Compartilhar e em Copiar link.", "suave"), campo, salvar, recado);
     itens.push(d);
   }
-  if (i.dados.mkt === "pendente") itens.push(falta("⚠️ Falta apagar no Marketplace.",
+  if (i.dados.mkt === "pendente") itens.push(falta("Já apagou o anúncio do Marketplace?",
     linkFacebook(i.dados.mktLink) ? i.dados.mktLink : "https://www.facebook.com/marketplace/you/selling",
     () => { i.dados.mkt = ""; i.dados.mktLink = ""; gravar(i).catch(() => aviso.textContent = "Não salvou."); }));
 
   for (const p of pubs(i)) for (const [rede, nome, reserva] of [["ig", "Instagram", "https://www.instagram.com/corretora.mariasilvia/"], ["fb", "Facebook", "https://www.facebook.com/"]]) {
     if (p[rede]?.estado !== "pendente") continue;
-    itens.push(falta("⚠️ Falta apagar no " + nome + " (⋯ e Excluir).", p[rede].link || reserva,
+    itens.push(falta("Já apagou o post do " + nome + "?", p[rede].link || reserva,
       () => { p[rede].estado = "excluida"; gravar(i).catch(() => aviso.textContent = "Não salvou."); }));
   }
 
