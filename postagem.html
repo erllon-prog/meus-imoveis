@@ -233,7 +233,9 @@ function lerAnuncio(original){
   const lugar=inicio.match(/(?:\s|^)(?:no|na)\s+([^\n]+?)(?:\s+em\s+|\s*[,–—-]\s*)([^\n,\/–—-]+?)\s*[\/-]\s*SP\b/i);
   /* falado, o endereço vem sem "/SP": aceita as cidades da região */
   const falado=original.match(/(?:\s|^)(?:no|na)\s+(?:bairro\s+)?((?:(?!\s(?:no|na)\s)[^\n,.])+?)\s+(?:em|de)\s+(Lins|Guaiçara|Promissão|Cafelândia|Getulina|Sabino|Guarantã)(?![\p{L}])/iu);
-  const limpo=x=>x.replace(/[*_.]+$/,"").trim().replace(/(?<=^|\s)(?!(?:de|da|do|das|dos|e)(?:\s|$))\p{Ll}/gu,c=>c.toUpperCase());
+  /* bairro e cidade terminam antes de contato, nome de corretor ou telefone na mesma linha */
+  const FIM=/\s+[-–—|]\s+|[;,(📲📞]|\s*\b(?:falar|fale|contato|ligar|ligue|chamar|chame|corretora?|creci|whats(?:app)?|telefone|tel)\b|\s*\d{4,}/iu;
+  const limpo=x=>x.split(FIM)[0].replace(/[*_.]+$/,"").trim().replace(/(?<=^|\s)(?!(?:de|da|do|das|dos|e)(?:\s|$))\p{Ll}/gu,c=>c.toUpperCase());
   const d={
     negocio:/alug|loca[çc][ãa]o/i.test(t)?"Aluguel":"Venda",
     tipo:(tipos.find(([,r])=>r.test(inicio))||tipos.find(([,r])=>r.test(t))||["Casa"])[0],
