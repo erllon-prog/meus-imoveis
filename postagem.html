@@ -57,7 +57,8 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 
 <section>
 <h2>2. Conte sobre a casa</h2>
-<label for="colado">Cole aqui o texto do grupo</label>
+<label for="colado">Cole o texto do grupo, ou fale</label>
+<p class="suave">Para falar: toque no quadro, depois no microfone do teclado.</p>
 <textarea id="colado" style="min-height:120px" placeholder="Casa à venda no ... em Lins/SP"></textarea>
 <button type="button" id="preencherTexto">Preencher os campos</button>
 <p id="coladoAviso" class="aviso" aria-live="polite"></p>
@@ -204,35 +205,60 @@ $("limpar").onclick=()=>{
 };
 
 /* lê o anúncio do parceiro e preenche só os dados do imóvel; nome, CRECI e telefone dele são ignorados */
-function lerAnuncio(t){
+/* na fala os números podem vir por extenso: "trezentos e cinquenta mil" vira 350000 */
+const VALORES={um:1,uma:1,dois:2,duas:2,"três":3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,"cinqüenta":50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+const ESCALAS={mil:1000,"milhão":1e6,"milhões":1e6,milhao:1e6,milhoes:1e6};
+const PALAVRA="(?:\\d+(?:[.,]\\d+)*|"+Object.keys({...VALORES,...ESCALAS}).sort((a,b)=>b.length-a.length).join("|")+")(?![\\p{L}\\d])";
+const SEQUENCIA=new RegExp("(?<![\\p{L}\\d.,])"+PALAVRA+"(?:\\s+(?:e\\s+)?"+PALAVRA+")*","giu");
+function porExtenso(t){
+  return t.replace(SEQUENCIA,trecho=>{
+    const p=trecho.toLowerCase().split(/\s+/).filter(x=>x!=="e");
+    if(p.every(x=>/^\d/.test(x)))return trecho; /* telefone e afins ficam como estão */
+    let total=0,parte=0;
+    for(const x of p){
+      if(ESCALAS[x]){total+=(parte||1)*ESCALAS[x];parte=0}
+      else parte+=/^\d/.test(x)?Number(x.replace(/\./g,"").replace(",",".")):VALORES[x];
+    }
+    return String(total+parte);
+  });
+}
+function lerAnuncio(original){
+  const t=porExtenso(original);
   const acha=(...res)=>{for(const r of res){const m=t.match(r);if(m)return m[1].trim()}return ""};
-  const inicio=t.split("\n").map(l=>l.replace(/[*_]/g,"").trim()).filter(Boolean).slice(0,3).join("\n");
+  const inicio=original.split("\n").map(l=>l.replace(/[*_]/g,"").trim()).filter(Boolean).slice(0,3).join("\n");
   const tipos=[["Apartamento",/apartamento|\bapto\b/i],["Sobrado",/sobrado/i],["Chácara",/ch[áa]cara/i],["Sítio",/s[íi]tio/i],["Sala comercial",/sala comercial|ponto comercial/i],["Casa",/\bcasa\b/i],["Terreno",/terreno|\blote\b/i]];
   const lugar=inicio.match(/(?:\s|^)(?:no|na)\s+([^\n]+?)(?:\s+em\s+|\s*[,–—-]\s*)([^\n,\/–—-]+?)\s*[\/-]\s*SP\b/i);
-  const limpo=x=>x.replace(/[*_.]+$/,"").trim();
+  /* falado, o endereço vem sem "/SP": aceita as cidades da região */
+  const falado=original.match(/(?:\s|^)(?:no|na)\s+(?:bairro\s+)?((?:(?!\s(?:no|na)\s)[^\n,.])+?)\s+(?:em|de)\s+(Lins|Guaiçara|Promissão|Cafelândia|Getulina|Sabino|Guarantã)(?![\p{L}])/iu);
+  const limpo=x=>x.replace(/[*_.]+$/,"").trim().replace(/(?<=^|\s)(?!(?:de|da|do|das|dos|e)(?:\s|$))\p{Ll}/gu,c=>c.toUpperCase());
   const d={
     negocio:/alug|loca[çc][ãa]o/i.test(t)?"Aluguel":"Venda",
     tipo:(tipos.find(([,r])=>r.test(inicio))||tipos.find(([,r])=>r.test(t))||["Casa"])[0],
-    bairro:limpo(acha(/bairro\s*:\s*([^\n]+)/i)||(lugar?lugar[1]:"")),
-    cidade:limpo(acha(/cidade\s*:\s*([^\n\/]+)/i)||(lugar?lugar[2]:"")||acha(/\b(Lins|Guaiçara|Promissão|Cafelândia|Getulina|Sabino|Guarantã)\b/i)),
-    preco:acha(/R\$\s*([\d.]+(?:,\d{2})?)/i).replace(/,00$/,"").replace(/\.$/,""),
+    bairro:limpo(acha(/bairro\s*:\s*([^\n]+)/i)||(lugar?lugar[1]:"")||(falado?falado[1]:"")||((original.match(/bairro\s+([^\n,.]+?)(?=\s+em\s|[,.\n]|$)/i)||[])[1]||"")),
+    cidade:limpo(acha(/cidade\s*:\s*([^\n\/]+)/i)||(lugar?lugar[2]:"")||(falado?falado[2]:"")||acha(/\b(Lins|Guaiçara|Promissão|Cafelândia|Getulina|Sabino|Guarantã)\b/i)),
+    preco:(()=>{
+      const v=acha(/R\$\s*([\d.]+(?:,\d{2})?)/i,/(?:valor|pre[çc]o|por)\s*(?:de|é|:)?\s*([\d.]{3,}(?:,\d{2})?)(?!\s*m)/i,/([\d.]{3,}(?:,\d{2})?)\s*reais/i).replace(/,00$/,"").replace(/\.$/,"");
+      const n=Number(v.replace(/\./g,"").replace(",","."));
+      const solto=Number(acha(/(?<![\d.,]|[\d)][-\s])(\d{4,})(?!\d|[.,]\d|\s*m(?![a-z])|\s*metros|[-\s]\d)/));
+      return n?n.toLocaleString("pt-BR"):solto>=10000?solto.toLocaleString("pt-BR"):"";
+    })(),
     quartos:acha(/(\d+)\s*(?:quartos?|dormit[óo]rios?|dorms?\b)/i),
     suites:acha(/(\d+)\s*su[íi]tes?/i)||(/su[íi]te/i.test(t)?"1":""),
     banheiros:acha(/(\d+)\s*(?:banheiros?|wc)/i),
     vagas:acha(/(\d+)\s*vagas?/i,/garagem\s*(?:p\/|para|pra|c\/|com|de)?\s*(\d+)/i),
-    area:acha(/(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*(?:de\s+)?(?:constru|[áa]rea constru)/i,/(?:[áa]rea constru[íi]da|constru[çc][ãa]o)\s*(?:de|:)?\s*(\d+(?:,\d+)?)/i).replace(",","."),
-    terreno:acha(/terreno\s*(?:de|com|:)?\s*(\d+(?:,\d+)?)\s*m/i,/(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*de\s+terreno/i).replace(",",".")
+    area:acha(/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*(?:de\s+)?(?:constru|[áa]rea constru)/i,/(?:[áa]rea constru[íi]da|constru[çc][ãa]o)\s*(?:de|:)?\s*(\d+(?:,\d+)?)/i).replace(",","."),
+    terreno:acha(/terreno\s*(?:de|com|:)?\s*(\d+(?:,\d+)?)\s*m(?![a-df-z])/i,/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*de\s+terreno/i).replace(",",".")
   };
   const regras={"Piscina":/piscina/i,"Área gourmet":/gourmet/i,"Churrasqueira":/churrasqueira/i,"Quintal":/quintal/i,"Móveis planejados":/planejad/i,
     "Ar-condicionado":/ar[- ]condicionado/i,"Energia solar":/energia solar|placas? solar/i,"Portão eletrônico":/port[ãa]o eletr/i,
     "Aceita financiamento":/(?<!n[ãa]o )aceita financ/i,"Perto do centro":/(?:perto|pr[óo]ximo) (?:do|ao) centro/i,"Sala":/\bsala\b(?! comercial)/i,
     "Copa":/\bcopa\b/i,"Cozinha":/cozinha/i,"Banheiro social":/banheiro social|wc social/i,"Área de serviço":/[áa]rea de servi[çc]o|lavanderia/i,
-    "Área nos fundos com quarto":/[áa]rea (?:no|nos) fundos? (?:c\/|com) quarto/i};
+    "Área nos fundos com quarto":/[áa]rea (?:no|nos) fundos? (?:c\/|com) (?:um |1 )?quarto|quarto (?:no|nos) fundos?/i};
   return {campos:d,destaques:Object.keys(regras).filter(k=>regras[k].test(t))};
 }
 $("preencherTexto").onclick=()=>{
   const t=$("colado").value.trim(), av=$("coladoAviso");
-  if(!t){av.textContent="Primeiro cole o texto do grupo no quadro acima.";return}
+  if(!t){av.textContent="Primeiro cole ou fale o texto no quadro acima.";return}
   const {campos:d,destaques}=lerAnuncio(t);
   for(const [id,v] of Object.entries(d))$(id).value=v;
   $("extra").value="";
