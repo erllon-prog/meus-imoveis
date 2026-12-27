@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Casas disponíveis · Maria Silvia Corretora</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:18px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 14px 40px}
+h1{margin:2px 0 4px;font-size:30px}
+section{background:var(--cartao);border:1px solid var(--borda);margin-top:18px;overflow:hidden;padding:0 18px 18px}
+.fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px 14px}
+.fotos img{flex:0 0 100%;width:100%;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:start}
+.preco{font-size:28px;color:var(--cor)}
+.suave{color:var(--suave);font-size:16px;margin:0 0 6px}
+.obs{white-space:pre-line}
+.botao{display:block;text-align:center;text-decoration:none;font-weight:700;background:var(--cor);color:var(--corTexto)}
+</style>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+<p class="marca" id="quem"></p>
+<h1>Casas disponíveis</h1>
+<p class="suave" id="aviso">Carregando...</p>
+<div id="casas"></div>
+</main>
+<script src="config.js"></script>
+<script>
+const el = (tag, texto, classe) => { const e = document.createElement(tag); if (texto) e.textContent = texto; if (classe) e.className = classe; return e; };
+const aviso = document.getElementById("aviso");
+(async () => {
+  const conta = new URLSearchParams(location.search).get("c") || "";
+  if (!/^[0-9a-f-]{36}$/i.test(conta)) throw new Error("link");
+  const base = CONFIG.url + "/storage/v1/object/public/vitrine/" + conta + "/";
+  const r = await fetch(base + "casas.json?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("sem dados");
+  const d = await r.json(), fone = String(d.zap || "").replace(/\D/g, "");
+  document.getElementById("quem").textContent = d.nome + " · Corretora · CRECI " + d.creci;
+  aviso.textContent = d.casas.length ? "Arraste a foto para o lado para ver mais." : "Nenhuma casa disponível no momento.";
+  for (const c of d.casas) {
+    const s = el("section"), fotos = el("div", "", "fotos");
+    for (const f of c.fotos) { const i = new Image(); i.alt = c.tipo + " em " + c.cidade; i.loading = "lazy"; i.src = base + encodeURIComponent(f); fotos.append(i); }
+    const comodos = [[c.quartos, "quarto(s)"], [c.suites, "suíte(s)"], [c.banheiros, "banheiro(s)"], [c.vagas, "vaga(s)"], [c.area, "m² de construção"], [c.terreno, "m² de terreno"]]
+      .filter(x => Number(x[0]) > 0).map(x => x[0] + " " + x[1]).join(" · ");
+    const nome = [c.tipo, c.bairro, c.cidade].filter(Boolean).join(" · ");
+    const zap = el("a", "Quero saber mais pelo WhatsApp", "botao");
+    zap.href = "https://wa.me/" + (fone.startsWith("55") && fone.length > 11 ? "" : "55") + fone + "?text=" + encodeURIComponent("Olá! Vi no seu site: " + nome + (c.preco ? " - R$ " + c.preco : ""));
+    zap.target = "_blank"; zap.rel = "noopener";
+    s.append(fotos, el("div", c.preco ? "R$ " + c.preco : "Consulte o preço", "preco"), el("p", (c.negocio === "Aluguel" ? "Para alugar · " : "À venda · ") + nome, "suave"));
+    if (comodos) s.append(el("p", comodos, "suave"));
+    if (c.obs) s.append(el("p", c.obs, "obs"));
+    s.append(zap);
+    document.getElementById("casas").append(s);
+  }
+})().catch(() => aviso.textContent = "Não consegui abrir o site agora. Confira o link ou tente de novo.");
+</script>
+</body>
+</html>

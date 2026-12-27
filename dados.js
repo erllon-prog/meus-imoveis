@@ -101,6 +101,35 @@ window.Banco = (() => {
       const r = await sb.storage.from("fotos").download(uid + "/ajustes.json");
       try { return r.error ? null : JSON.parse(await r.data.text()); } catch (_) { return null; }
     },
+    /* vitrine: cópia pública só do que pode aparecer no site; o cadastro continua privado */
+    async idConta() { return teste ? "" : (await sb.auth.getUser()).data.user.id; },
+    async temVitrine() {
+      if (teste) return false;
+      const lista = ok(await sb.storage.from("vitrine").list(await this.idConta(), { search: "casas.json" }));
+      return lista.some(a => a.name === "casas.json");
+    },
+    async publicarVitrine(info, casas) {
+      if (teste) throw new Error("sem conta");
+      const uid = await this.idConta(), area = sb.storage.from("vitrine");
+      const ha = new Set((ok(await area.list(uid, { limit: 1000 })) || []).map(a => a.name));
+      const usadas = new Set(["casas.json"]), publicas = [];
+      for (const { fotos, ...casa } of casas) {
+        const nomes = [];
+        for (const ref of fotos.slice(0, 10)) {
+          const nome = ref.split("/").pop();
+          if (!ha.has(nome)) {
+            const blob = ok(await sb.storage.from("fotos").download(ref));
+            ok(await area.upload(uid + "/" + nome, blob, { contentType: "image/jpeg", upsert: true }));
+          }
+          usadas.add(nome); nomes.push(nome);
+        }
+        publicas.push({ ...casa, fotos: nomes });
+      }
+      const json = new Blob([JSON.stringify({ ...info, casas: publicas })], { type: "application/json" });
+      ok(await area.upload(uid + "/casas.json", json, { contentType: "application/json", upsert: true, cacheControl: "0" }));
+      const sobras = [...ha].filter(n => !usadas.has(n)).map(n => uid + "/" + n);
+      if (sobras.length) ok(await area.remove(sobras));
+    },
     async urlFoto(ref) {
       if (teste) return ref;
       const blob = ok(await sb.storage.from("fotos").download(ref));

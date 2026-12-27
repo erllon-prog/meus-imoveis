@@ -17,3 +17,9 @@ insert into storage.buckets (id, name, public) values ('fotos', 'fotos', false);
 create policy "fotos da dona" on storage.objects for all to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Vitrine: área pública para leitura; só a dona grava, na própria pasta.
+insert into storage.buckets (id, name, public) values ('vitrine', 'vitrine', true);
+create policy "vitrine da dona" on storage.objects for all to authenticated
+  using (bucket_id = 'vitrine' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'vitrine' and (storage.foldername(name))[1] = auth.uid()::text);

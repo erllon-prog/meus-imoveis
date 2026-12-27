@@ -1,6 +1,6 @@
 /* aviso de nova versão: suba o número aqui e em versao.json a cada publicação */
 (() => {
-  const VERSAO = "25";
+  const VERSAO = "26";
   let aviso;
   async function conferir() {
     if (aviso) return;
@@ -19,7 +19,7 @@
     b.onclick = async () => {
       b.textContent = "Atualizando..."; b.disabled = true;
       /* renova o que o iPhone guardou antes de recarregar */
-      const arquivos = [location.href, "index.html", "postagem.html", "dados.js", "ler.js", "config.js", "versao.js", "estilo.css"];
+      const arquivos = [location.href, "index.html", "postagem.html", "vitrine.html", "dados.js", "ler.js", "config.js", "versao.js", "estilo.css"];
       await Promise.all(arquivos.map(a => fetch(a, { cache: "reload" }).catch(() => {})));
       location.reload();
     };

@@ -144,6 +144,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p id="semGancho" class="aviso" hidden>Para aparecer o botão Publicar agora, entre em <a href="index.html">Meus Imóveis</a> com o login e volte.</p>
 <div id="publicarBox" hidden>
 <p class="suave">Envia a arte do feed com o texto. Confira tudo antes.</p>
+<label class="check" id="noSiteBox" hidden><input type="checkbox" id="noSite" checked>Mostrar também no meu site</label>
 <button type="button" id="publicar">Publicar agora</button>
 <p id="pubAviso" class="aviso" aria-live="polite"></p>
 </div>
@@ -713,6 +714,7 @@ async function registrarPublicacao(j){
   const id=new URLSearchParams(location.search).get("imovel"); if(!id)return;
   try{
     const c=await Banco.obter(id);
+    c.dados.site=$("noSite").checked?"sim":"nao";
     c.dados.pubs=[...(c.dados.pubs||[]),{quando:new Date().toISOString(),
       fb:{id:j.fbId||"",link:j.fbLink||"",estado:"publicada"},ig:{id:j.igId||"",link:j.igLink||"",estado:"publicada"}}];
     await Banco.salvar(c);
@@ -803,6 +805,8 @@ $("publicar").onclick=async()=>{
     document.querySelector("h1").textContent="Publicar a casa";
     if(!logada){location.href="index.html";return}
     const i=await Banco.obter(id); if(!i)throw 0;
+    $("noSite").checked=i.dados.site!=="nao"; $("noSiteBox").hidden=false;
+    $("noSite").onchange=async()=>{try{const c=await Banco.obter(id); c.dados.site=$("noSite").checked?"sim":"nao"; await Banco.salvar(c)}catch(_){$("pubAviso").textContent="A marcação do site não salvou."}};
     ["negocio","tipo","cidade","bairro","preco","quartos","suites","banheiros","vagas","area","terreno"].forEach(c=>$(c).value=i.dados[c]||"");
     /* a descrição guardada no cadastro vai para a publicação */
     const nomes=[...document.querySelectorAll("#chips input")].map(c=>c.value);

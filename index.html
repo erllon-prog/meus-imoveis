@@ -61,6 +61,14 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <label for="filtro">Mostrar</label>
 <select id="filtro"><option value="ativas">Casas ativas</option><option value="todas">Todas</option><option value="procuradas">Mais procuradas</option></select>
 <div id="cartoes"></div>
+<section id="site" hidden>
+<h2>Meu site</h2>
+<p class="suave">Uma página para mandar aos clientes, com as casas marcadas em "Mostrar no meu site". Aparecem fotos, preço, bairro, cidade e descrição. Endereço e dono não aparecem.</p>
+<button type="button" id="criarSite">Criar meu site</button>
+<a id="zapSite" class="botao" target="_blank" rel="noopener" hidden>Compartilhar meu site</a>
+<a id="verSite" class="botao leve" target="_blank" rel="noopener" hidden>Ver como ficou</a>
+<p id="siteAviso" class="aviso" aria-live="polite"></p>
+</section>
 </div>
 
 <form id="ajustes" hidden>
@@ -169,9 +177,42 @@ let atual = null, fotos = [], todos = [], enviando = 0;
 const mostrar = id => ["login","lista","ficha","ajustes"].forEach(t => $(t).hidden = t !== id);
 const el = (tag, texto, classe) => { const e = document.createElement(tag); e.textContent = texto; if (classe) e.className = classe; return e; };
 
+/* só estes campos saem do cadastro para o site */
+const PUBLICOS = ["negocio","tipo","bairro","cidade","preco","quartos","suites","banheiros","vagas","area","terreno","obs"];
+let siteAtivo = false, fila = Promise.resolve();
+function atualizarSite() {
+  fila = fila.then(async () => {
+    const a = { ...PADRAO, ...lerLocal(), ...((await Banco.lerAjustes().catch(() => null)) || {}) };
+    const casas = todos.filter(i => i.dados.site === "sim" && !i.dados.vendida && i.fotos.length)
+      .map(i => ({ ...Object.fromEntries(PUBLICOS.map(c => [c, i.dados[c] || ""])), fotos: i.fotos }));
+    await Banco.publicarVitrine({ nome: a.nome, creci: a.creci, zap: a.zap }, casas);
+    $("siteAviso").textContent = "";
+  });
+  const r = fila;
+  fila = fila.catch(() => { $("siteAviso").textContent = "O site não atualizou agora. Abra o app de novo com internet."; });
+  return r;
+}
+async function mostrarSite() {
+  const url = new URL("vitrine.html?c=" + await Banco.idConta(), location.href).href;
+  $("zapSite").href = "https://wa.me/?text=" + encodeURIComponent("Veja as casas que tenho disponíveis: " + url);
+  $("verSite").href = url;
+  $("criarSite").hidden = true; $("zapSite").hidden = $("verSite").hidden = false;
+}
+$("criarSite").onclick = async () => {
+  $("criarSite").disabled = true; $("siteAviso").textContent = "⏳ Criando o site, espere...";
+  try { await atualizarSite(); siteAtivo = true; await mostrarSite(); }
+  catch (_) { $("siteAviso").textContent = "Não deu para criar o site. Tente de novo."; }
+  $("criarSite").disabled = false;
+};
+async function conferirSite() {
+  $("site").hidden = Banco.teste;
+  if (Banco.teste) return;
+  try { siteAtivo = siteAtivo || await Banco.temVitrine(); if (siteAtivo) { await mostrarSite(); atualizarSite().catch(() => {}); } }
+  catch (_) {}
+}
 async function lista() {
   mostrar("lista"); $("sair").hidden = Banco.teste;
-  try { todos = await Banco.listar(); desenhar(); }
+  try { todos = await Banco.listar(); desenhar(); conferirSite(); }
   catch (_) { $("cartoes").replaceChildren(el("p", "Sem conexão. Tente de novo.", "aviso")); }
 }
 /* quanto do anúncio está preenchido: serve de aviso, nunca impede de publicar */
@@ -200,6 +241,13 @@ function seloCompleto(i) {
   } else painel.append(el("strong", "Tudo preenchido 👏"));
   return [b, painel];
 }
+function marcaSite(i) {
+  const l = el("label", "", "check"), c = document.createElement("input");
+  c.type = "checkbox"; c.checked = i.dados.site === "sim";
+  c.onchange = () => { i.dados.site = c.checked ? "sim" : "nao"; c.disabled = true; gravar(i).catch(() => { c.checked = !c.checked; c.disabled = false; alert("Não salvou. Tente de novo."); }); };
+  l.append(c, document.createTextNode("Mostrar no meu site"));
+  return l;
+}
 function desenhar() {
   const f = $("filtro").value;
   const casas = todos.filter(i => f !== "ativas" || !i.dados.vendida || temPendencia(i));
@@ -214,7 +262,7 @@ function desenhar() {
     if (i.fotos[0]) c.append(img);
     if (!d.vendida) c.append(...seloCompleto(i));
     c.append(el("div", d.preco ? "R$ " + d.preco : "Sem preço", "preco"),
-      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), ...(d.vendida ? [editar] : [publicar, editar]), ...extrasDoCartao(i));
+      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), ...(d.vendida ? [editar] : [publicar, ...(i.fotos[0] ? [marcaSite(i)] : []), editar]), ...extrasDoCartao(i));
     return c;
   }) : [el("p", todos.length ? "Nenhuma casa ativa. Em \"Mostrar\", escolha Todas." : "Nenhuma casa ainda. Toque no botão acima para começar.", "suave")]));
 }
@@ -419,6 +467,7 @@ const rotuloNota = v => v >= 30 ? "🔥 Muito procurada" : v >= 10 ? "👍 Inter
 async function gravar(i) {
   const salvo = await Banco.salvar(i);
   todos = todos.map(x => x.id === salvo.id ? salvo : x); desenhar();
+  if (siteAtivo) atualizarSite().catch(() => {});
 }
 async function venderCasa(i, aviso) {
   aviso.textContent = "⏳ Excluindo, espere...";
