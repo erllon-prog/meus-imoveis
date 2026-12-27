@@ -40,7 +40,10 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 [hidden]{display:none!important}
 #pubAviso:not(:empty){border:2px solid var(--cor);border-radius:12px;padding:14px;font-size:20px;text-align:center}
 /* casa que veio do cadastro: só a arte e os botões de enviar */
-.pronta #form>section,.pronta #form>button,.pronta #passosTexto,.pronta #extrasBox{display:none}
+.pronta #form>section,.pronta #form>button,.pronta #passosTexto,.pronta #extrasBox,.pronta #textosAntigos,.pronta #zapAntigo{display:none}
+.pronta.fotosAbertas #sec1,.pronta.marcaAberta #sec3{display:block}
+.pronta #sec1>label,.pronta #sec1>input,.pronta #sec3>h2,.pronta #sec3>label,.pronta #sec3>select{display:none}
+.corrigir{display:block;text-align:center;text-decoration:none;font-weight:700;border:2px solid var(--cor);border-radius:12px;padding:14px;color:var(--cor);margin-top:10px}
 #previa{width:100%}
 #semGancho a{color:var(--cor)}
 #previa[readonly]{opacity:.85;resize:none}
@@ -53,7 +56,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p class="suave" id="passosTexto">São 3 passos: fotos, dados da casa e o botão verde. O resto sai pronto.</p>
 
 <form id="form">
-<section>
+<section id="sec1">
 <h2>1. Escolha as fotos</h2>
 <label for="fotos">Escolha até 5 fotos (a primeira é a principal)</label>
 <input id="fotos" type="file" accept="image/*" multiple>
@@ -97,7 +100,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 </div>
 </section>
 
-<section>
+<section id="sec3">
 <h2>3. Escolha o estilo e crie</h2>
 <label for="modelo">Estilo da arte</label>
 <select id="modelo"><option value="novo">Novo (a casa em destaque)</option><option value="luxo">Alto padrão (escuro e dourado)</option><option value="destaque">Destaque (preço grande)</option><option value="classico">Clássico (como hoje)</option></select>
@@ -120,7 +123,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p id="aviso" aria-live="polite"></p>
 </form>
 
-<button type="button" class="leve" id="mudar" hidden>Mudar fotos, dados ou estilo</button>
+<a class="corrigir" id="corrigir" hidden>✏️ Corrigir dados da casa</a>
 
 <div id="resultado" hidden>
 <section>
@@ -137,6 +140,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <label for="previa">Texto que vai na publicação</label>
 <textarea id="previa" readonly></textarea>
 <button type="button" class="leve" id="revisar">Revisar texto</button>
+<button type="button" class="leve" data-copiar="previa">Copiar texto</button>
 <button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
 </section>
 <section id="extrasBox" hidden>
@@ -152,7 +156,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p class="suave">Escolha WhatsApp e depois "Meu status", ou Instagram e depois "Story".</p>
 <p id="storyAviso" class="aviso" aria-live="polite"></p>
 </section>
-<details>
+<details id="textosAntigos">
 <summary>Ver ou mudar os textos</summary>
 <section>
 <h2>Instagram</h2><textarea id="tInsta" aria-label="Legenda do Instagram"></textarea>
@@ -172,11 +176,17 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p><a href="https://www.facebook.com/marketplace/create" target="_blank" rel="noopener" style="color:var(--cor);font-weight:700">Abrir o Marketplace</a></p>
 </section>
 </details>
-<details>
+<details id="zapAntigo">
 <summary>Texto para mandar no WhatsApp</summary>
 <section><h2>WhatsApp</h2><textarea id="tZap" aria-label="Mensagem do WhatsApp"></textarea><button type="button" data-copiar="tZap">Copiar</button></section>
 </details>
 <p class="suave">Antes de publicar, confira preço e medidas, e se há autorização por escrito do proprietário para anunciar.</p>
+</div>
+
+<div id="opcoes" hidden>
+<button type="button" class="leve" id="abrirFotos">Apagar logo de uma foto</button>
+<button type="button" class="leve" id="abrirMarca">Meu nome, contato e logo</button>
+<button type="button" id="voltarPublicacao" hidden>Pronto, ver a publicação</button>
 </div>
 
 <details id="config" hidden>
@@ -236,8 +246,16 @@ $("preencherTexto").onclick=()=>{
 };
 
 /* casa que já veio do cadastro não precisa de colar o texto de novo */
-function modoPronta(sim){document.body.classList.toggle("pronta",sim); $("mudar").hidden=!sim}
-$("mudar").onclick=()=>{modoPronta(false); scrollTo(0,0)};
+function modoPronta(sim){document.body.classList.toggle("pronta",sim); $("corrigir").hidden=$("opcoes").hidden=!sim}
+/* na casa pronta, cada ajuste abre só o que precisa */
+function abrirAjuste(qual){
+  document.body.classList.toggle("fotosAbertas",qual==="fotos"); document.body.classList.toggle("marcaAberta",qual==="marca");
+  $("abrirFotos").hidden=$("abrirMarca").hidden=!!qual; $("voltarPublicacao").hidden=!qual;
+  if(qual){$("resultado").hidden=true; if(qual==="marca")document.querySelector("#sec3 details").open=true; scrollTo(0,0)}
+}
+$("abrirFotos").onclick=()=>abrirAjuste("fotos");
+$("abrirMarca").onclick=()=>abrirAjuste("marca");
+$("voltarPublicacao").onclick=()=>{abrirAjuste(""); $("form").requestSubmit(); scrollTo(0,0)};
 function vindoDoCadastro(sim){$("contar").hidden=sim; $("titulo2").textContent=sim?"2. Confira os dados da casa":"2. Conte sobre a casa"}
 
 /* os campos só aparecem depois da análise, para a tela ficar limpa */
@@ -602,6 +620,7 @@ let armado=false;
 function prepararPublicar(){
   armado=false; $("publicar").disabled=false; $("publicar").textContent="Publicar agora"; $("pubAviso").textContent="";
   $("publicarBox").hidden=!!window.claude?.use||!ganchoValido(lerGancho());
+  $("config").hidden=!!window.claude?.use||ganchoValido(lerGancho());
   $("semGancho").hidden=!!window.claude?.use||ganchoValido(lerGancho());
 }
 if(!window.claude?.use){
@@ -684,7 +703,9 @@ $("publicar").onclick=async()=>{
         if(ganchoValido(u)){$("gancho").value=u; try{localStorage.setItem(CHAVE_GANCHO,u)}catch(_){} prepararPublicar();}
       }
     }catch(_){}
-    if(!id)return;
+    if(!id){if(logada&&!window.claude?.use&&!Banco.teste)location.replace("index.html"); return}
+    $("corrigir").href="index.html?editar="+encodeURIComponent(id);
+    document.querySelector("h1").textContent="Publicar a casa";
     if(!logada){location.href="index.html";return}
     const i=await Banco.obter(id); if(!i)throw 0;
     ["negocio","tipo","cidade","bairro","preco","quartos","suites","banheiros","vagas","area","terreno"].forEach(c=>$(c).value=i.dados[c]||"");

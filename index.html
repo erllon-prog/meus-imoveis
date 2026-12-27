@@ -28,6 +28,11 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 .minis img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .minis button{font-size:14px;padding:8px;margin-top:4px}
 [hidden]{display:none!important}
+.casa{padding:12px}.casa img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px;background:var(--fundo)}
+.casa .preco{font-size:24px;font-weight:700}
+.grande{font-size:21px;padding:18px}
+#postar{display:none!important}
+summary{font-weight:700;padding:6px 0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -43,7 +48,7 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 
 <div id="lista" hidden>
 <h1>Meus Imóveis</h1>
-<button id="novo">＋ Novo imóvel</button>
+<button id="novo" class="grande">＋ Cadastrar casa nova</button>
 <select id="filtro" hidden></select>
 <div id="cartoes"></div>
 <button id="sair" class="leve">Sair</button>
@@ -55,22 +60,21 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <label for="etapa">Etapa</label><select id="etapa"></select>
 </section>
 <section>
-<h2>Fotos da visita</h2>
+<h2>1. Fotos da casa</h2>
 <input id="novasFotos" type="file" accept="image/*" multiple aria-label="Adicionar fotos">
 <div class="minis" id="minis"></div>
 </section>
 <section id="contar">
-<h2>Conte sobre a casa</h2>
-<label for="colado">Cole o texto do grupo, ou fale</label>
-<p class="suave">Para falar: toque no quadro, depois no microfone do teclado.</p>
-<textarea id="colado" style="min-height:120px" placeholder="Casa à venda no ... em Lins/SP"></textarea>
+<h2>2. Cole o texto da casa</h2>
+<p class="suave">Cole a mensagem do WhatsApp e o app preenche sozinho. Se preferir falar, toque no quadro e depois no microfone do teclado.</p>
+<textarea id="colado" aria-label="Texto da casa" style="min-height:120px" placeholder="Casa à venda no ... em Lins/SP"></textarea>
 <button type="button" id="preencherTexto">Preencher os campos</button>
 <button type="button" class="leve" id="aMao">Preencher à mão</button>
 </section>
 <p id="coladoAviso" class="aviso" aria-live="polite"></p>
 <div id="campos" hidden>
 <section>
-<h2>Imóvel</h2>
+<h2>3. Confira os dados</h2>
 <div class="linha">
 <div><label for="negocio">Negócio</label><select id="negocio"><option>Venda</option><option>Aluguel</option></select></div>
 <div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
@@ -93,16 +97,17 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <label for="obs">Descrição da casa (vai na publicação)</label><textarea id="obs" rows="8"></textarea>
 </section>
 <section>
-<h2>Proprietário</h2>
+<details><summary>Dono da casa (opcional)</summary>
 <label for="dono">Nome</label><input id="dono">
 <label for="donoFone">Telefone</label><input id="donoFone" type="tel">
+</details>
 </section>
 <section hidden>
 <h2>Documentos recebidos</h2>
 <div id="docs"></div>
 </section>
+<button class="grande">Salvar e ver a publicação</button>
 </div>
-<button>Salvar</button>
 <a class="botao leve" id="postar" hidden>Criar postagem</a>
 <p id="fichaAviso" class="aviso" aria-live="polite"></p>
 </form>
@@ -132,14 +137,18 @@ async function lista() {
   catch (_) { $("cartoes").replaceChildren(el("p", "Sem conexão. Tente de novo.", "aviso")); }
 }
 function desenhar() {
-  const f = $("filtro").value, itens = todos.filter(i => f === "Todas" || i.etapa === f);
-  $("cartoes").replaceChildren(...(itens.length ? itens.map(i => {
-    const d = i.dados, b = el("button", "", "cartao");
-    b.append(el("h2", [d.tipo, d.bairro || d.endereco].filter(Boolean).join(" · ")),
-      el("div", [d.preco && "R$ " + d.preco, d.dono].filter(Boolean).join(" · "), "suave"));
-    b.onclick = () => abrir(i);
-    return b;
-  }) : [el("p", "Nenhum imóvel aqui ainda.", "suave")]));
+  $("cartoes").replaceChildren(...(todos.length ? todos.map(i => {
+    const d = i.dados, c = el("section", "", "casa"), img = new Image();
+    img.alt = "";
+    if (i.fotos[0]) Banco.urlFoto(i.fotos[0]).then(u => img.src = u).catch(() => img.remove());
+    const publicar = el("button", i.fotos[0] ? "Publicar esta casa" : "Colocar fotos"), editar = el("button", "Corrigir dados", "leve");
+    publicar.onclick = () => i.fotos[0] ? location.href = "postagem.html?imovel=" + encodeURIComponent(i.id) : abrir(i);
+    editar.onclick = () => abrir(i);
+    if (i.fotos[0]) c.append(img);
+    c.append(el("div", d.preco ? "R$ " + d.preco : "Sem preço", "preco"),
+      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), publicar, editar);
+    return c;
+  }) : [el("p", "Nenhuma casa ainda. Toque no botão acima para começar.", "suave")]));
 }
 
 /* rascunho: não perde o que foi digitado se o iPhone fechar a página */
@@ -167,6 +176,9 @@ $("preencherTexto").onclick = () => {
   mostrarCampos(true); conferirEndereco(); rascunho(); $("postar").hidden = true;
   av.textContent = "Preenchido. Confira os campos abaixo e toque em Salvar.";
 };
+
+/* colar já preenche, sem tocar em mais nada */
+$("colado").addEventListener("paste", () => setTimeout(() => $("preencherTexto").click(), 50));
 
 function abrir(imovel) {
   atual = imovel || null; confirmado = ""; repetido = null; $("repetido").hidden = true; $("ficha").reset(); fotos = [...(imovel?.fotos || [])];
@@ -255,8 +267,8 @@ $("ficha").onsubmit = async e => {
     localStorage.removeItem(antes); localStorage.removeItem(chaveRascunho());
     $("postar").href = "postagem.html?imovel=" + encodeURIComponent(atual.id); $("postar").hidden = false;
     $("fichaAviso").textContent = "Salvo.";
-    /* casa nova com foto: já abre a postagem pronta */
-    if (antes === "rascunho-novo" && atual.fotos.length) location.href = $("postar").href;
+    if (atual.fotos.length) location.href = $("postar").href;
+    else $("fichaAviso").textContent = "Salvo. Para publicar, coloque pelo menos uma foto.";
   } catch (_) {
     rascunho(); $("fichaAviso").textContent = "Não salvou. O texto continua guardado neste aparelho, tente de novo.";
   }
@@ -265,15 +277,22 @@ $("ficha").onsubmit = async e => {
 $("novo").onclick = () => abrir();
 $("voltar").onclick = lista;
 $("filtro").onchange = desenhar;
+/* a tela de publicação volta para cá com ?editar=id */
+async function inicio() {
+  await lista();
+  const id = new URLSearchParams(location.search).get("editar");
+  const i = id && todos.find(x => x.id === id);
+  if (i) { history.replaceState(null, "", "index.html"); abrir(i); }
+}
 $("sair").onclick = async () => { await Banco.sair(); mostrar("login"); };
 $("login").onsubmit = async e => {
   e.preventDefault(); $("loginAviso").textContent = "Entrando...";
-  try { await Banco.entrar($("email").value, $("senha").value); $("senha").value = ""; lista(); }
+  try { await Banco.entrar($("email").value, $("senha").value); $("senha").value = ""; inicio(); }
   catch (_) { $("loginAviso").textContent = "Não entrou. Confira e-mail e senha."; }
 };
 
 $("modo").hidden = !Banco.teste;
-Banco.iniciar().then(logada => logada ? lista() : mostrar("login"))
+Banco.iniciar().then(logada => logada ? inicio() : mostrar("login"))
   .catch(() => { $("modo").hidden = false; $("modo").textContent = "Sem conexão. Recarregue a página."; });
 </script>
 <script src="versao.js"></script>
