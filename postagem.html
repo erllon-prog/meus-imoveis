@@ -62,6 +62,8 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <textarea id="colado" style="min-height:120px" placeholder="Casa à venda no ... em Lins/SP"></textarea>
 <button type="button" id="preencherTexto">Preencher os campos</button>
 <p id="coladoAviso" class="aviso" aria-live="polite"></p>
+<button type="button" class="leve" id="aMao">Preencher à mão</button>
+<div id="campos" hidden>
 <div class="linha">
 <div><label for="negocio">Negócio</label><select id="negocio"><option>Venda</option><option>Aluguel</option></select></div>
 <div><label for="tipo">Tipo</label><select id="tipo"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Chácara</option><option>Sítio</option><option>Sala comercial</option></select></div>
@@ -84,6 +86,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <div class="chips" id="chips"></div>
 <label for="extra">Outro detalhe (opcional)</label>
 <input id="extra" placeholder="perto da escola, reformada...">
+</div>
 </section>
 
 <section>
@@ -200,7 +203,7 @@ $("limpar").onclick=()=>{
   campos.filter(e=>!["nome","creci","zap","cidade","modelo","frase"].includes(e.id)).forEach(e=>{
     if(e.type==="checkbox")e.checked=false; else if(e.tagName==="SELECT")e.selectedIndex=0; else e.value="";
   });
-  $("colado").value=""; $("coladoAviso").textContent=""; $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
+  $("colado").value=""; $("coladoAviso").textContent=""; mostrarCampos(false); $("fotos").value=""; fotos=[]; minis(); $("fotosInfo").textContent="As fotos não saem do seu aparelho.";
   $("resultado").hidden=true; $("aviso").textContent=""; salvar(); scrollTo(0,0);
 };
 
@@ -263,10 +266,15 @@ $("preencherTexto").onclick=()=>{
   for(const [id,v] of Object.entries(d))$(id).value=v;
   $("extra").value="";
   document.querySelectorAll("#chips input").forEach(c=>c.checked=destaques.includes(c.value));
-  $("resultado").hidden=true; salvar();
+  $("resultado").hidden=true; mostrarCampos(true); salvar();
   const falta=[["bairro","bairro"],["cidade","cidade"],["preco","preço"],["quartos","quartos"]].filter(([id])=>!d[id]&&!(id==="quartos"&&d.tipo==="Terreno")).map(x=>x[1]);
   av.textContent=falta.length?"Preenchi o que achei. Falta: "+falta.join(", ")+".":"Preenchido. Confira os campos abaixo.";
 };
+
+/* os campos só aparecem depois da análise, para a tela ficar limpa */
+function mostrarCampos(sim){$("campos").hidden=!sim; $("aMao").hidden=sim}
+$("aMao").onclick=()=>mostrarCampos(true);
+mostrarCampos(["bairro","preco","quartos"].some(id=>$(id).value));
 
 let fotos=[];
 $("fotos").onchange=async()=>{
@@ -551,6 +559,10 @@ function arte(d,W,H){
 
 $("form").onsubmit=e=>{
   e.preventDefault(); salvar();
+  if($("campos").hidden){
+    if($("colado").value.trim())$("preencherTexto").click(); else mostrarCampos(true);
+    $("aviso").textContent="Confira os dados da casa no passo 2 e toque em Criar postagem de novo."; return;
+  }
   if(!fotos.length){$("aviso").textContent="Escolha pelo menos uma foto no passo 1.";return}
   const d=dados();
   $("aviso").textContent=d.creci?"":"Atenção: preencha o CRECI, ele precisa aparecer no anúncio.";
@@ -677,7 +689,7 @@ $("publicar").onclick=async()=>{
     for(const ref of i.fotos.slice(0,5)){
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; fotos.push(img);
     }
-    minis(); salvar();
+    minis(); salvar(); mostrarCampos(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro. Confira os destaques e toque em Criar postagem.";
   }catch(_){$("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
