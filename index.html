@@ -35,6 +35,12 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 .grande{font-size:21px;padding:18px}
 #postar{display:none!important}
 summary{font-weight:700;padding:6px 0;cursor:pointer}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#abrirAjustes{width:auto;margin:0;font-size:26px;padding:8px 14px}
+.selos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.selo{font-size:14px;font-weight:700;border:2px solid var(--borda);border-radius:999px;padding:2px 10px}
+.selo.pendente{border-color:var(--aviso);color:var(--aviso)}
+.selo.publicada{border-color:var(--cor);color:var(--cor)}
 </style>
 </head>
 <body>
@@ -49,12 +55,42 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 </form>
 
 <div id="lista" hidden>
-<h1>Meus Imóveis</h1>
+<div class="topo"><h1>Meus Imóveis</h1><button type="button" id="abrirAjustes" class="leve" aria-label="Configurações">⚙️</button></div>
 <button id="novo" class="grande">＋ Cadastrar casa nova</button>
-<select id="filtro" hidden></select>
+<label for="filtro">Mostrar</label>
+<select id="filtro"><option value="ativas">Casas ativas</option><option value="todas">Todas</option><option value="procuradas">Mais procuradas</option></select>
 <div id="cartoes"></div>
-<button id="sair" class="leve">Sair</button>
 </div>
+
+<form id="ajustes" hidden>
+<button type="button" class="leve" id="voltarAjustes">‹ Voltar</button>
+<h1>Configurações</h1>
+<section>
+<h2>Meu contato</h2>
+<label for="aNome">Nome</label><input id="aNome">
+<div class="linha">
+<div><label for="aCreci">CRECI</label><input id="aCreci"></div>
+<div><label for="aZap">WhatsApp</label><input id="aZap" inputmode="tel"></div>
+</div>
+<label for="aFrase">Frase no fim do texto</label><input id="aFrase">
+</section>
+<section>
+<h2>Arte</h2>
+<label for="aModelo">Layout que já vem escolhido</label>
+<select id="aModelo"><option value="novo">Novo (a casa em destaque)</option><option value="luxo">Alto padrão (escuro e dourado)</option><option value="destaque">Destaque (preço grande)</option><option value="classico">Clássico (como hoje)</option></select>
+<label for="aLogo">Trocar o logo (imagem PNG)</label><input id="aLogo" type="file" accept="image/png">
+<label for="aRetrato">Trocar minha foto sem fundo (PNG)</label><input id="aRetrato" type="file" accept="image/png">
+<p id="aImagens" class="suave" aria-live="polite"></p>
+</section>
+<section>
+<details><summary>Ligação com o Make (não precisa mexer)</summary>
+<label for="aGancho">Endereço do webhook</label><input id="aGancho" type="password" autocomplete="off">
+</details>
+</section>
+<button class="grande">Salvar</button>
+<p id="ajustesAviso" class="aviso" aria-live="polite"></p>
+<button type="button" id="sair" class="leve">Sair da conta</button>
+</form>
 
 <form id="ficha" hidden>
 <button type="button" class="leve" id="voltar">‹ Voltar</button>
@@ -123,14 +159,13 @@ const ETAPAS = ["Visita","Documentação","Pronto para anunciar","Anunciado","Em
 const DOCS = ["Autorização de venda assinada","Matrícula atualizada","Certidão negativa de IPTU","Quitação do condomínio","Documentos pessoais dos proprietários","Certidão de estado civil","Certidões negativas dos vendedores","Habite-se"];
 const CAMPOS = ["negocio","tipo","endereco","bairro","cidade","preco","quartos","suites","banheiros","vagas","area","terreno","obs","dono","donoFone"];
 ETAPAS.forEach(e => { $("etapa").add(new Option(e)); });
-["Todas", ...ETAPAS].forEach(e => $("filtro").add(new Option(e)));
 DOCS.forEach((d, i) => {
   const l = document.createElement("label"), c = document.createElement("input");
   l.className = "check"; c.type = "checkbox"; c.value = d; c.id = "doc" + i; l.append(c, d); $("docs").append(l);
 });
 
 let atual = null, fotos = [], todos = [], enviando = 0;
-const mostrar = id => ["login","lista","ficha"].forEach(t => $(t).hidden = t !== id);
+const mostrar = id => ["login","lista","ficha","ajustes"].forEach(t => $(t).hidden = t !== id);
 const el = (tag, texto, classe) => { const e = document.createElement(tag); e.textContent = texto; if (classe) e.className = classe; return e; };
 
 async function lista() {
@@ -139,7 +174,10 @@ async function lista() {
   catch (_) { $("cartoes").replaceChildren(el("p", "Sem conexão. Tente de novo.", "aviso")); }
 }
 function desenhar() {
-  $("cartoes").replaceChildren(...(todos.length ? todos.map(i => {
+  const f = $("filtro").value;
+  const casas = todos.filter(i => f !== "ativas" || !i.dados.vendida || temPendencia(i));
+  if (f === "procuradas") casas.sort((a, b) => (nota(b) ?? -1) - (nota(a) ?? -1));
+  $("cartoes").replaceChildren(...(casas.length ? casas.map(i => {
     const d = i.dados, c = el("section", "", "casa"), img = new Image();
     img.alt = "";
     if (i.fotos[0]) Banco.urlFoto(i.fotos[0]).then(u => img.src = u).catch(() => img.remove());
@@ -148,15 +186,15 @@ function desenhar() {
     editar.onclick = () => abrir(i);
     if (i.fotos[0]) c.append(img);
     c.append(el("div", d.preco ? "R$ " + d.preco : "Sem preço", "preco"),
-      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), publicar, editar);
+      el("div", [d.tipo, d.bairro || d.endereco, d.cidade].filter(Boolean).join(" · "), "suave"), ...(d.vendida ? [editar] : [publicar, editar]), ...extrasDoCartao(i));
     return c;
-  }) : [el("p", "Nenhuma casa ainda. Toque no botão acima para começar.", "suave")]));
+  }) : [el("p", todos.length ? "Nenhuma casa ativa. Em \"Mostrar\", escolha Todas." : "Nenhuma casa ainda. Toque no botão acima para começar.", "suave")]));
 }
 
 /* rascunho: não perde o que foi digitado se o iPhone fechar a página */
 const chaveRascunho = () => "rascunho-" + (atual?.id || "novo");
 function coletar() {
-  const dados = Object.fromEntries(CAMPOS.map(c => [c, $(c).value.trim()]));
+  const dados = { ...(atual?.dados || {}), ...Object.fromEntries(CAMPOS.map(c => [c, $(c).value.trim()])) };
   dados.docs = [...$("docs").querySelectorAll(":checked")].map(c => c.value);
   return { id: atual?.id, criado_em: atual?.criado_em, etapa: $("etapa").value, dados, fotos };
 }
@@ -286,12 +324,145 @@ $("ficha").onsubmit = async e => {
 $("novo").onclick = () => abrir();
 $("voltar").onclick = lista;
 $("filtro").onchange = desenhar;
+
+/* ---- configurações ---- */
+const CHAVE_AJUSTES = "postagem-pronta", CHAVE_GANCHO = "postagem-pronta-gancho";
+const PADRAO = { nome: "Maria Silvia", creci: "293709", zap: "(14) 99725-1637", frase: "✨ Seu novo lar está esperando por você!", modelo: "novo" };
+const lerLocal = () => { try { return JSON.parse(localStorage.getItem(CHAVE_AJUSTES)) || {}; } catch (_) { return {}; } };
+const ganchoValido = u => /^https:\/\/hook\.[a-z0-9.]*make\.com\/\w+$/i.test(u);
+async function lerGancho() {
+  let u = ""; try { u = localStorage.getItem(CHAVE_GANCHO) || ""; } catch (_) {}
+  if (!ganchoValido(u)) u = await Banco.lerGancho().catch(() => "");
+  return ganchoValido(u) ? u : "";
+}
+async function abrirAjustes() {
+  mostrar("ajustes"); scrollTo(0, 0); $("ajustesAviso").textContent = ""; $("aImagens").textContent = "";
+  const a = { ...PADRAO, ...lerLocal(), ...((await Banco.lerAjustes().catch(() => null)) || {}) };
+  for (const [k, v] of Object.entries(PADRAO)) $("a" + k[0].toUpperCase() + k.slice(1)).value = a[k] || v;
+  $("aGancho").value = await lerGancho();
+}
+$("abrirAjustes").onclick = abrirAjustes;
+$("voltarAjustes").onclick = lista;
+$("ajustes").onsubmit = async e => {
+  e.preventDefault();
+  const a = Object.fromEntries(Object.keys(PADRAO).map(k => [k, $("a" + k[0].toUpperCase() + k.slice(1)).value.trim() || PADRAO[k]]));
+  const g = $("aGancho").value.trim();
+  if (g && !ganchoValido(g)) { $("ajustesAviso").textContent = "O endereço da ligação com o Make não parece certo. Nada foi salvo."; return; }
+  $("ajustesAviso").textContent = "Salvando...";
+  try {
+    localStorage.setItem(CHAVE_AJUSTES, JSON.stringify({ ...lerLocal(), ...a }));
+    await Banco.salvarAjustes(a);
+    if (g) { localStorage.setItem(CHAVE_GANCHO, g); await Banco.salvarGancho(g); }
+    $("ajustesAviso").textContent = "Salvo.";
+  } catch (_) { $("ajustesAviso").textContent = "Não salvou. Confira a internet e tente de novo."; }
+};
+for (const [id, nome] of [["aLogo", "logo"], ["aRetrato", "retrato"]]) $(id).onchange = async () => {
+  const f = $(id).files[0]; if (!f) return;
+  try {
+    const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+    const e = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = img.naturalWidth * e; cv.height = img.naturalHeight * e;
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const comFundo = nome === "retrato" && cv.getContext("2d").getImageData(0, 0, 1, 1).data[3] >= 250;
+    await Banco.salvarMarca(nome, await new Promise(r => cv.toBlob(r, "image/png")));
+    $("aImagens").textContent = comFundo ? "Guardei, mas essa foto parece ter fundo. Use a versão recortada." : "Imagem guardada.";
+  } catch (_) { $("aImagens").textContent = "Não consegui guardar. Use uma imagem PNG."; }
+};
+
+/* ---- casa vendida, exclusão e resultados ---- */
+async function chamarMake(corpo) {
+  const u = await lerGancho(); if (!u) throw new Error("sem ligação");
+  const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  if (!r.ok) throw new Error("falhou");
+  return r.json();
+}
+const pubs = i => i.dados.pubs || [];
+const estado = (i, rede) => {
+  const e = pubs(i).map(p => p[rede]?.estado).filter(Boolean);
+  return !e.length ? "" : e.includes("pendente") ? "pendente" : e.includes("publicada") ? "publicada" : "excluida";
+};
+const temPendencia = i => estado(i, "fb") === "pendente" || estado(i, "ig") === "pendente";
+/* comentário vale mais que curtida: mostra interesse de verdade */
+function nota(i) {
+  const n = [...pubs(i)].reverse().find(p => p.numeros)?.numeros;
+  return n ? n.comentarios * 3 + n.compartilhamentos * 5 + n.curtidas : null;
+}
+const rotuloNota = v => v >= 30 ? "🔥 Muito procurada" : v >= 10 ? "👍 Interesse médio" : "💤 Pouco interesse";
+async function gravar(i) {
+  const salvo = await Banco.salvar(i);
+  todos = todos.map(x => x.id === salvo.id ? salvo : x); desenhar();
+}
+async function venderCasa(i, aviso) {
+  aviso.textContent = "⏳ Excluindo, espere...";
+  i.dados.vendida = "sim";
+  for (const p of pubs(i)) {
+    if (p.fb && p.fb.estado !== "excluida") {
+      let ok = false;
+      if (p.fb.id) try { ok = (await chamarMake({ acao: "apagar", post: p.fb.id })).ok === true; } catch (_) {}
+      p.fb.estado = ok ? "excluida" : "pendente";
+    }
+    if (p.ig && p.ig.estado !== "excluida") p.ig.estado = "pendente";
+  }
+  try { await gravar(i); } catch (_) { aviso.textContent = "Não consegui salvar. Tente de novo."; }
+}
+async function atualizarNumeros(i, aviso) {
+  const p = [...pubs(i)].reverse().find(x => x.ig?.id && x.ig.estado !== "excluida");
+  if (!p) { aviso.textContent = "Essa publicação já foi excluída."; return; }
+  aviso.textContent = "⏳ Buscando os números...";
+  try {
+    const r = await chamarMake({ acao: "numeros", ig: p.ig.id });
+    const n = k => Number(r[k]) || 0;
+    p.numeros = { quando: new Date().toISOString(), igCurtidas: n("igCurtidas"), igComentarios: n("igComentarios"), fbCurtidas: n("fbCurtidas"), fbComentarios: n("fbComentarios"), compartilhamentos: n("fbCompart"), curtidas: n("igCurtidas") + n("fbCurtidas"), comentarios: n("igComentarios") + n("fbComentarios") };
+    await gravar(i);
+  } catch (_) { aviso.textContent = "Não consegui buscar agora. Tente mais tarde."; }
+}
+function extrasDoCartao(i) {
+  const itens = [], aviso = el("p", "", "aviso");
+  const selos = el("div", "", "selos");
+  if (i.dados.vendida) selos.append(el("span", "Vendida", "selo"));
+  for (const [rede, nome] of [["ig", "Instagram"], ["fb", "Facebook"]]) {
+    const e = estado(i, rede);
+    if (e) selos.append(el("span", nome + ": " + { publicada: "publicada", pendente: "falta excluir", excluida: "excluída" }[e], "selo " + e));
+  }
+  itens.push(selos);
+
+  for (const p of pubs(i)) for (const [rede, nome, reserva] of [["ig", "Instagram", "https://www.instagram.com/corretora.mariasilvia/"], ["fb", "Facebook", "https://www.facebook.com/"]]) {
+    if (p[rede]?.estado !== "pendente") continue;
+    const abrirLink = el("a", "Abrir no " + nome + " para apagar", "botao leve"), feito = el("button", "Já apaguei no " + nome, "leve");
+    abrirLink.href = p[rede].link || reserva; abrirLink.target = "_blank"; abrirLink.rel = "noopener";
+    feito.type = "button"; feito.onclick = () => { p[rede].estado = "excluida"; gravar(i).catch(() => aviso.textContent = "Não salvou."); };
+    itens.push(el("p", "⚠️ Falta apagar no " + nome + ": abra, toque em ⋯ e em Excluir.", "aviso"), abrirLink, feito);
+  }
+
+  if (pubs(i).some(p => p.ig?.id)) {
+    const d = document.createElement("details"), ult = [...pubs(i)].reverse().find(p => p.numeros)?.numeros, v = nota(i);
+    d.append(el("summary", "📊 Resultados" + (v === null ? "" : " · " + rotuloNota(v))));
+    if (ult) d.append(
+      el("p", "Nota de interesse: " + v),
+      el("p", "Instagram: " + ult.igCurtidas + " curtidas, " + ult.igComentarios + " comentários", "suave"),
+      el("p", "Atualizado em " + new Date(ult.quando).toLocaleString("pt-BR"), "suave"));
+    const b = el("button", "Atualizar números", "leve"); b.type = "button"; b.onclick = () => { b.disabled = true; atualizarNumeros(i, aviso).finally(() => b.disabled = false); };
+    d.append(b); itens.push(d);
+  }
+
+  const venda = el("button", i.dados.vendida ? "Voltar para as ativas" : pubs(i).length ? "Vendi: excluir publicações" : "Marcar como vendida", "leve");
+  venda.type = "button";
+  let armado = false;
+  venda.onclick = () => {
+    if (i.dados.vendida) { i.dados.vendida = ""; gravar(i).catch(() => aviso.textContent = "Não salvou."); return; }
+    if (!armado) { armado = true; venda.textContent = "Toque de novo para confirmar"; aviso.textContent = pubs(i).length ? "⚠️ Excluir a publicação não tem como desfazer." : ""; return; }
+    venda.disabled = true; venderCasa(i, aviso);
+  };
+  itens.push(venda, aviso);
+  return itens;
+}
 /* a tela de publicação volta para cá com ?editar=id */
 async function inicio() {
   await lista();
   const id = new URLSearchParams(location.search).get("editar");
   const i = id && todos.find(x => x.id === id);
   if (i) { history.replaceState(null, "", "index.html"); abrir(i); }
+  if (new URLSearchParams(location.search).has("ajustes")) { history.replaceState(null, "", "index.html"); abrirAjustes(); }
 }
 $("sair").onclick = async () => { await Banco.sair(); mostrar("login"); };
 $("login").onsubmit = async e => {

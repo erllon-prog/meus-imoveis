@@ -89,6 +89,18 @@ window.Banco = (() => {
       }
       return ok(await sb.storage.from("fotos").createSignedUrls(caminhos, 86400)).map(l => l.signedUrl);
     },
+    /* ajustes (nome, contato, frase, layout) guardados na conta */
+    async salvarAjustes(a) {
+      if (teste) return;
+      const uid = (await sb.auth.getUser()).data.user.id;
+      ok(await sb.storage.from("fotos").upload(uid + "/ajustes.json", new Blob([JSON.stringify(a)], { type: "application/json" }), { contentType: "application/json", upsert: true, cacheControl: "0" }));
+    },
+    async lerAjustes() {
+      if (teste) return null;
+      const uid = (await sb.auth.getUser()).data.user.id;
+      const r = await sb.storage.from("fotos").download(uid + "/ajustes.json");
+      try { return r.error ? null : JSON.parse(await r.data.text()); } catch (_) { return null; }
+    },
     async urlFoto(ref) {
       if (teste) return ref;
       const blob = ok(await sb.storage.from("fotos").download(ref));
