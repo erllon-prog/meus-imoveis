@@ -131,6 +131,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 
 <a class="corrigir" id="corrigir" hidden>✏️ Corrigir dados da casa</a>
 
+<div id="limpeza" class="falta" hidden><p class="aviso">✂️ Tirei o texto que veio escrito na foto. Confira antes de publicar.</p><button type="button" class="leve" id="desfazerLimpeza">Desfazer: usar a foto original</button></div>
 <div id="resultado" hidden>
 <section>
 <h2>Instagram e Facebook</h2>
@@ -278,6 +279,19 @@ $("aMao").onclick=()=>mostrarCampos(true);
 mostrarCampos(["bairro","preco","quartos"].some(id=>$(id).value));
 
 let fotos=[];
+/* tira a faixa de texto das fotos antes de montar a arte; se demorar ou falhar, segue com a original */
+async function limparFotos(aviso){
+  let tirou=0; const fim=Date.now()+45000; $("limpeza").hidden=true;
+  for(let i=0;i<fotos.length&&Date.now()<fim;i++){
+    aviso.textContent="Procurando texto nas fotos... "+(i+1)+" de "+fotos.length;
+    try{const nova=await Promise.race([Limpar.foto(fotos[i]),new Promise((_,x)=>setTimeout(x,Math.max(1000,fim-Date.now())))]); if(nova){fotos[i]=nova; tirou++}}
+    catch(_){break}
+  }
+  $("limpeza").hidden=!tirou;
+}
+$("desfazerLimpeza").onclick=()=>{
+  fotos=fotos.map(f=>f.original||f); $("limpeza").hidden=true; minis(); $("form").requestSubmit();
+};
 $("fotos").onchange=async()=>{
   const arqs=[...$("fotos").files].slice(0,10); fotos=[];
   let falhas=0;
@@ -285,6 +299,8 @@ $("fotos").onchange=async()=>{
     const url=URL.createObjectURL(f), img=new Image(); img.src=url;
     try{await img.decode(); img.original=img; fotos.push(img)}catch(_){falhas++}
   }
+  $("fotosInfo").textContent=fotos.length+" foto(s) carregada(s)."+(falhas?" "+falhas+" não abriu: tente outra ou envie em JPG.":"");
+  await limparFotos($("fotosInfo"));
   $("fotosInfo").textContent=fotos.length+" foto(s) carregada(s)."+(falhas?" "+falhas+" não abriu: tente outra ou envie em JPG.":"");
   $("resultado").hidden=true; minis();
 };
@@ -475,6 +491,14 @@ function caber(x,img,cx,py,w,h,base){
   const e=Math.min(w/img.naturalWidth,h/img.naturalHeight), lw=img.naturalWidth*e, lh=img.naturalHeight*e;
   x.drawImage(img,cx-lw/2,base?py+h-lh:py+(h-lh)/2,lw,lh);
 }
+/* a foto recortada vem com o braço cortado: encosta na borda da arte e esmaece o outro lado */
+function pessoa(x,img,py,h){
+  const W=x.canvas.width, l=Math.round(h*img.naturalWidth/img.naturalHeight), c=document.createElement("canvas"); c.width=l; c.height=Math.round(h);
+  const g=c.getContext("2d"); g.drawImage(img,0,0,l,c.height);
+  const s=g.createLinearGradient(0,0,l*.14,0); s.addColorStop(0,"rgba(0,0,0,0)"); s.addColorStop(1,"#000");
+  g.globalCompositeOperation="destination-in"; g.fillStyle=s; g.fillRect(0,0,l,c.height);
+  x.drawImage(c,W-l,py);
+}
 function icone(x,tipo,px,py){
   x.save(); x.translate(px,py); x.strokeStyle=MARROM; x.lineWidth=5; x.lineJoin=x.lineCap="round"; x.beginPath();
   const l=(...p)=>{x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1])};
@@ -514,7 +538,7 @@ function arte(d,W,H){
     x.fillStyle=ouro; x.fillRect(cx-90,b-202,180,2);
     escrever(x,d.preco,cx,b-150,72,ouro,{max:larg,peso:"400",fonte:f});
     escrever(x,d.zap&&"WhatsApp "+d.zap,cx,b-84,42,claro,{max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,cx,b-50,23,claro,{max:larg,peso:"500"});
-    if(marca.retrato)caber(x,marca.retrato,900,b-560,300,524,true);
+    if(marca.retrato)pessoa(x,marca.retrato,b-560,524);
   } else if($("modelo").value==="destaque"){
     const azul="#10324f", laranja="#f08a24";
     cobrir(x,fotos[0],0,0,W,H);
@@ -530,7 +554,7 @@ function arte(d,W,H){
     escrever(x,[plural(d.quartos,"quarto","quartos"),plural(d.banheiros,"banheiro","banheiros"),plural(d.vagas,"vaga","vagas")].filter(Boolean).join("  |  "),56,y+262,34,"#fff",{alinha:"left",max:larg});
     escrever(x,"📍 "+d.cidade+"/SP"+(d.destaques.includes("Aceita financiamento")?"  ·  Aceita financiamento":""),56,y+304,27,"#cfe0ee",{alinha:"left",max:larg,peso:"500"});
     escrever(x,d.zap&&"📞 "+d.zap,56,y+350,46,"#fff",{alinha:"left",max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,56,y+387,23,"#cfe0ee",{alinha:"left",max:larg,peso:"500"});
-    if(marca.retrato)caber(x,marca.retrato,900,H-pe-520,330,520+pe,true);
+    if(marca.retrato){const h=Math.min(520+pe,594); pessoa(x,marca.retrato,H-h,h)}
   } else if($("modelo").value==="classico"){
     cobrir(x,fotos[0],0,0,W,H);
     const t=story?170:0;
@@ -546,7 +570,7 @@ function arte(d,W,H){
     escrever(x,d.creci?"CRECI: "+d.creci:"",cx,y+35,28,MARROM,{max:larg});
     escrever(x,"AGENDE SUA VISITA",cx,y+82,30,OURO,{max:larg});
     escrever(x,d.zap?"📞 "+d.zap:"",cx,y+138,42,MARROM,{max:larg});
-    if(marca.retrato)caber(x,marca.retrato,935,H-pe-560,290,560+pe,true);
+    if(marca.retrato)pessoa(x,marca.retrato,H-522,522);
   } else {
     const painel=story?600:430, y=H-painel;
     cobrir(x,fotos[0],0,0,W,y+40);
@@ -562,7 +586,7 @@ function arte(d,W,H){
     numeros(x,d,56,y+262,170);
     x.fillStyle=OURO; x.fillRect(56,y+345,larg,2);
     escrever(x,d.zap&&"WhatsApp "+d.zap,56,y+378,42,MARROM,{alinha:"left",max:larg}); escrever(x,d.creci&&"CRECI "+d.creci,56,y+416,23,MARROM,{alinha:"left",max:larg,peso:"500"});
-    if(marca.retrato)caber(x,marca.retrato,890,y-110,340,540,true);
+    if(marca.retrato)pessoa(x,marca.retrato,y-110,540);
   }
   return cv.toDataURL("image/jpeg",.92);
 }
@@ -785,6 +809,7 @@ $("publicar").onclick=async()=>{
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="ler.js"></script>
+<script src="limpar.js"></script>
 <script>
 /* preenche a postagem com o imóvel cadastrado */
 (async()=>{
@@ -823,6 +848,7 @@ $("publicar").onclick=async()=>{
     for(const ref of i.fotos.slice(0,10)){
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; img.ref=ref; fotos.push(img);
     }
+    await limparFotos($("aviso")); $("aviso").textContent="";
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro.";
     if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
