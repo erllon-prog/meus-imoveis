@@ -139,7 +139,9 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
 <label for="previa">Texto que vai na publicação</label>
 <textarea id="previa" readonly></textarea>
+<p id="previaAviso" class="aviso" aria-live="polite"></p>
 <button type="button" class="leve" id="revisar">Revisar texto</button>
+<button type="button" class="leve" id="colarDeNovo">Limpar e colar do WhatsApp</button>
 <button type="button" class="leve" data-copiar="previa">Copiar texto</button>
 <button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
 </section>
@@ -594,6 +596,8 @@ function ajustarPrevia(){const p=$("previa"); p.style.height="auto"; p.style.hei
 function travarTexto(){const p=$("previa"); p.value=$("tInsta").value; p.readOnly=true; $("revisar").textContent="Revisar texto"; ajustarPrevia()}
 $("revisar").onclick=()=>{
   const p=$("previa");
+  $("previaAviso").textContent="";
+  if(!p.value.trim()){travarTexto(); return}
   p.readOnly=!p.readOnly; $("revisar").textContent=p.readOnly?"Revisar texto":"Pronto, terminei";
   if(!p.readOnly)p.focus();
 };
@@ -601,9 +605,14 @@ $("revisar").onclick=()=>{
    (que traria o nome e o telefone do outro corretor) */
 $("previa").addEventListener("paste",e=>{
   const t=e.clipboardData?.getData("text")||"";
-  if($("previa").readOnly||t.trim().split("\n").length<3)return;
+  const vazio=!$("previa").value.trim();
+  if($("previa").readOnly||(!vazio&&t.trim().split("\n").length<3))return;
   const {campos:c,destaques,linhas}=lerAnuncio(t);
-  if(!linhas.length&&!c.preco)return;
+  if(!linhas.length&&!c.preco){
+    /* quadro limpo: mensagem não reconhecida não vai crua para a publicação */
+    if(vazio){e.preventDefault(); travarTexto(); $("previaAviso").textContent="Não achei os dados da casa nessa mensagem. O texto anterior voltou."}
+    return;
+  }
   e.preventDefault();
   if(linhas.length)$("extra").value=linhas.join("\n");
   for(const id of ["preco","quartos","suites","banheiros","vagas","area","terreno"])if(c[id])$(id).value=c[id];
@@ -612,6 +621,10 @@ $("previa").addEventListener("paste",e=>{
   $("imgFeed").src=arte(d,1080,1350); $("imgStory").src=arte(d,1080,1920); prepararPublicar();
   guardarDescricao();
 });
+$("colarDeNovo").onclick=()=>{
+  const p=$("previa"); p.readOnly=false; p.value=""; p.placeholder="Toque aqui e cole a mensagem do WhatsApp";
+  $("revisar").textContent="Pronto, terminei"; $("previaAviso").textContent=""; ajustarPrevia(); p.focus();
+};
 /* a descrição corrigida fica no cadastro da casa */
 async function guardarDescricao(){
   const id=new URLSearchParams(location.search).get("imovel"); if(!id)return;
