@@ -71,7 +71,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #previa[readonly]{opacity:.85;resize:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=43">
+<link rel="stylesheet" href="estilo.css?v=45">
 </head>
 <body>
 <div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><ul id="passos"></ul><span id="tempo"></span><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
@@ -788,7 +788,7 @@ $("mandarStory").onclick=async()=>{
   const bin=atob($("imgStory").src.split(",")[1]);
   const arq=new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],"imovel-story.jpg",{type:"image/jpeg"});
   if(!navigator.canShare?.({files:[arq]})){$("storyAviso").textContent="Este aparelho não compartilha direto. Segure o dedo na imagem e salve.";return}
-  try{await navigator.share({files:[arq]});$("storyAviso").textContent=""}
+  try{await navigator.share({files:[arq]});$("storyAviso").textContent=""; await mudarCasa(c=>c.dados.story="sim").catch(()=>{})}
   catch(e){if(e.name!=="AbortError")$("storyAviso").textContent="Não abriu. Segure o dedo na imagem e salve."}
 };
 
@@ -848,7 +848,7 @@ $("publicar").onclick=async()=>{
     esperar("Enviando as fotos... não feche o app.");
     const links=await Banco.linksParaPublicar(blobs);
     esperar("Avisando o Instagram e o Facebook...");
-    await mudarCasa(c=>{c.dados.site=$("noSite").checked?"sim":"nao"; c.dados.pubs=[...(c.dados.pubs||[]),Envio.novo(pedido)]});
+    await mudarCasa(c=>{c.dados.story=""; c.dados.site=$("noSite").checked?"sim":"nao"; c.dados.pubs=[...(c.dados.pubs||[]),Envio.novo(pedido)]});
     const envio=fetch(lerGancho(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       pedido, instagram:$("tInsta").value, facebook:$("tFace").value,
       fotos:links.map(url=>({type:"url",url})),
@@ -950,6 +950,7 @@ $("publicar").onclick=async()=>{
     try{await Promise.race([Promise.all(["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
     if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
     clearTimeout(limiteEspera); esperar("");
+    if(new URLSearchParams(location.search).get("story"))$("mandarStory").scrollIntoView({block:"center"});
   }catch(_){esperar(""); $("aviso").textContent="Não consegui carregar o imóvel. Volte e tente de novo."}
 })();
 </script>

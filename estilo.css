@@ -39,3 +39,4 @@ details summary{color:var(--cor)}
 /* o mesmo "voltar" em todas as telas, grande e fácil de tocar */
 a.voltar,button.leve.voltar{display:inline-flex;align-items:center;width:auto;min-height:50px;margin:4px 0 14px;padding:0 22px;font-size:18px;font-weight:700;border:1.5px solid #d8c9a6;border-radius:999px;background:var(--cartao);color:var(--cor);text-decoration:none}
 a.voltar+h1,button.voltar+h1{display:block;margin:0 0 14px;font-size:30px}
+.casa>button.leve.story{border:1.5px solid #8a6400;color:#8a6400;text-decoration:none;padding:12px;margin-top:8px}

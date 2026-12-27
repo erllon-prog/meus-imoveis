@@ -42,7 +42,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 .selo.pendente{border-color:var(--aviso);color:var(--aviso)}
 .selo.publicada{border-color:var(--cor);color:var(--cor)}
 </style>
-<link rel="stylesheet" href="estilo.css?v=43">
+<link rel="stylesheet" href="estilo.css?v=45">
 </head>
 <body>
 <main>
@@ -597,6 +597,12 @@ function extrasDoCartao(i) {
     if (e) selos.append(el("span", nome + ": " + { publicada: "publicada", pendente: "falta excluir", excluida: "excluída", enviando: pubs(i).some(Envio.recente) ? "publicando..." : "não confirmada, confira" }[e], "selo " + e));
   }
   if (i.dados.mkt) selos.append(el("span", "Marketplace: " + (i.dados.mkt === "sim" ? "publicada" : "falta excluir"), "selo " + (i.dados.mkt === "sim" ? "publicada" : "pendente")));
+  /* só dá para saber se ela tocou em compartilhar */
+  if (!i.dados.vendida && i.dados.story !== "sim" && pubs(i).some(p => [p.ig, p.fb].some(r => r?.estado === "publicada" || r?.estado === "enviando"))) {
+    const faltou = el("button", "📱 Faltou postar no story", "leve story"); faltou.type = "button";
+    faltou.onclick = () => location.href = "postagem.html?imovel=" + encodeURIComponent(i.id) + "&story=1";
+    faltou.fora = true; itens.push(faltou);
+  }
   selos.fora = true; itens.push(selos);
   if (i.dados.mkt === "sim") {
     const d = document.createElement("details"), campo = document.createElement("input"), salvar = el("button", "Salvar o link", "leve"), recado = el("p", "", "aviso");
