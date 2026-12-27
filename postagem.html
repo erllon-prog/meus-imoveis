@@ -88,10 +88,10 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <label for="logo">Meu logo (imagem PNG, uma vez só)</label><input id="logo" type="file" accept="image/png">
 <label for="retrato">Minha foto sem fundo (PNG, uma vez só)</label><input id="retrato" type="file" accept="image/png">
 <p id="marcaInfo" class="suave" aria-live="polite">No iPhone: segure o dedo sobre você numa foto, toque em Copiar, e salve em Arquivos como imagem.</p>
-<label for="nome">Seu nome</label><input id="nome">
+<label for="nome">Seu nome</label><input id="nome" value="Maria Silvia">
 <div class="linha">
 <div><label for="creci">CRECI</label><input id="creci" value="293709"></div>
-<div><label for="zap">WhatsApp</label><input id="zap" inputmode="tel" placeholder="(14) 90000-0000"></div>
+<div><label for="zap">WhatsApp</label><input id="zap" value="(14) 99725-1637" inputmode="tel" placeholder="(14) 90000-0000"></div>
 </div>
 </section>
 
@@ -124,6 +124,13 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <p id="iaAviso" class="aviso" aria-live="polite"></p>
 </section>
 <section><h2>Facebook</h2><textarea id="tFace" aria-label="Texto do Facebook"></textarea><button type="button" data-copiar="tFace">Copiar</button></section>
+<section><h2>Marketplace do Facebook</h2>
+<p class="suave">Publicação manual: salve a arte, abra o Marketplace, escolha imóveis para venda ou aluguel e cole cada campo.</p>
+<label for="mTitulo">Título</label><input id="mTitulo"><button type="button" data-copiar="mTitulo">Copiar</button>
+<label for="mPreco">Preço</label><input id="mPreco"><button type="button" data-copiar="mPreco">Copiar</button>
+<label for="mTexto">Descrição</label><textarea id="mTexto"></textarea><button type="button" data-copiar="mTexto">Copiar</button>
+<p><a href="https://www.facebook.com/marketplace/create" target="_blank" rel="noopener" style="color:var(--cor);font-weight:700">Abrir o Marketplace</a></p>
+</section>
 <section><h2>WhatsApp</h2><textarea id="tZap" aria-label="Mensagem do WhatsApp"></textarea><button type="button" data-copiar="tZap">Copiar</button></section>
 <section id="publicarBox" hidden>
 <h2>Publicar no Instagram e Facebook</h2>
@@ -167,7 +174,7 @@ const campos=[...document.querySelectorAll("#form input:not([type=file]),#form s
 const CHAVE="postagem-pronta";
 try{const s=JSON.parse(localStorage.getItem(CHAVE)||"{}");
   campos.forEach(e=>{if(e.id in s){e.type==="checkbox"?e.checked=s[e.id]:e.value=s[e.id]}})}catch(_){}
-if(!$("creci").value)$("creci").value="293709";
+["nome","creci","zap"].forEach(id=>{if(!$(id).value)$(id).value=$(id).defaultValue});
 function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(Object.fromEntries(campos.map(e=>[e.id,e.type==="checkbox"?e.checked:e.value]))))}catch(_){}}
 $("form").addEventListener("input",salvar);
 $("limpar").onclick=()=>{
@@ -339,6 +346,9 @@ function textos(d){
   $("tInsta").value=corpo+"\n\n"+tags;
   $("tFace").value=corpo;
   $("tZap").value=corpo;
+  $("mTitulo").value=titulo(d)+(d.bairro?" - "+d.bairro:"")+" - "+d.cidade;
+  $("mPreco").value=$("preco").value.replace(/[^\d,]/g,"").replace(/,\d*$/,"");
+  $("mTexto").value=corpo;
 }
 
 function cobrir(x,img,px,py,w,h){
