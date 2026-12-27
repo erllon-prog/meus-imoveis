@@ -120,6 +120,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <h2>Instagram e Facebook</h2>
 <img id="imgFeed" class="arte" alt="Arte do imóvel para o feed">
 <button type="button" data-salvar="imgFeed" data-nome="imovel-feed.jpg" hidden>Salvar imagem</button>
+<p id="semGancho" class="aviso" hidden>Para aparecer o botão Publicar agora, entre em <a href="index.html">Meus Imóveis</a> com o login e volte.</p>
 <div id="publicarBox" hidden>
 <p class="suave">Envia a arte do feed com o texto. Confira tudo antes.</p>
 <button type="button" id="publicar">Publicar agora</button>
@@ -562,6 +563,7 @@ let armado=false;
 function prepararPublicar(){
   armado=false; $("publicar").disabled=false; $("publicar").textContent="Publicar agora"; $("pubAviso").textContent="";
   $("publicarBox").hidden=!!window.claude?.use||!ganchoValido(lerGancho());
+  $("semGancho").hidden=!!window.claude?.use||ganchoValido(lerGancho());
 }
 if(!window.claude?.use){
   $("config").hidden=false;
@@ -570,6 +572,7 @@ if(!window.claude?.use){
     const u=lerGancho();
     $("ganchoAviso").textContent=!u?"":ganchoValido(u)?"Salvo.":"Esse endereço não parece ser um webhook do Make.";
     try{localStorage.setItem(CHAVE_GANCHO,u)}catch(_){}
+    if(ganchoValido(u))Banco.salvarGancho(u).catch(()=>{});
     prepararPublicar();
   };
 }
@@ -635,6 +638,13 @@ $("publicar").onclick=async()=>{
         const img=new Image(); img.src=url; await img.decode(); marca[nome]=img;
       }catch(_){}
     }
+    if(logada&&!window.claude?.use)try{
+      if(ganchoValido(lerGancho()))await Banco.salvarGancho(lerGancho());
+      else{
+        const u=await Banco.lerGancho();
+        if(ganchoValido(u)){$("gancho").value=u; try{localStorage.setItem(CHAVE_GANCHO,u)}catch(_){} prepararPublicar();}
+      }
+    }catch(_){}
     if(!id)return;
     if(!logada){location.href="index.html";return}
     const i=await Banco.obter(id); if(!i)throw 0;

@@ -63,6 +63,18 @@ window.Banco = (() => {
       const r = await sb.storage.from("fotos").download(uid + "/marca-" + nome + ".png");
       return r.error ? null : URL.createObjectURL(r.data);
     },
+    /* o endereço de publicação fica na conta, para valer em todos os aparelhos dela */
+    async salvarGancho(url) {
+      if (teste) return;
+      const uid = (await sb.auth.getUser()).data.user.id;
+      ok(await sb.storage.from("fotos").upload(uid + "/gancho.txt", new Blob([url], { type: "text/plain" }), { contentType: "text/plain", upsert: true }));
+    },
+    async lerGancho() {
+      if (teste) return "";
+      const uid = (await sb.auth.getUser()).data.user.id;
+      const r = await sb.storage.from("fotos").download(uid + "/gancho.txt");
+      return r.error ? "" : (await r.data.text()).trim();
+    },
     async urlFoto(ref) {
       if (teste) return ref;
       const blob = ok(await sb.storage.from("fotos").download(ref));
