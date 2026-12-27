@@ -21,3 +21,8 @@ label[for="filtro"]{display:inline-block;margin-right:8px;font-size:16px;color:v
 details summary{color:var(--cor)}
 .chips label{background:#fff}
 #previa,#colado{background:#fff}
+/* selo de preenchimento, por cima da capa */
+.casa>button.completo{display:block;width:auto;margin:0 0 8px;padding:7px 14px;font-size:15px;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.casa>img+button.completo{position:relative;margin:-58px 0 22px;z-index:1}
+.completo.bom{background:#2f6b3a}.completo.medio{background:#8a6400}.completo.fraco{background:#a3362a}
+.falta{background:#fff;border:1.5px solid var(--borda);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:16px}
