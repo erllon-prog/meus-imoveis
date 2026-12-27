@@ -50,5 +50,16 @@ function lerAnuncio(original){
     "Aceita financiamento":/(?<!n[ãa]o )aceita financ/i,"Perto do centro":/(?:perto|pr[óo]ximo) (?:do|ao) centro/i,"Sala":/\bsala\b(?! comercial)/i,
     "Copa":/\bcopa\b/i,"Cozinha":/cozinha/i,"Banheiro social":/banheiro social|wc social/i,"Área de serviço":/[áa]rea de servi[çc]o|lavanderia/i,
     "Área nos fundos com quarto":/[áa]rea (?:no|nos) fundos? (?:c\/|com) (?:um |1 )?quarto|quarto (?:no|nos) fundos?/i};
-  return {campos:d,destaques:Object.keys(regras).filter(k=>regras[k].test(t))};
+  return {campos:d,destaques:Object.keys(regras).filter(k=>regras[k].test(t)),linhas:linhasDaCasa(original)};
+}
+
+/* linhas do anúncio que falam da casa. Só entra linha com palavra de imóvel:
+   assim nome, CRECI e telefone de outro corretor ficam de fora. */
+const DA_CASA=/quarto|dormit|su[íi]te|\bsala|\bcopa\b|cozinha|banheiro|\bwc\b|lavabo|[áa]rea|garagem|\bvagas?\b|quintal|piscina|churrasqueira|gourmet|lavanderia|servi[çc]o|varanda|sacada|escrit[óo]rio|despensa|ed[íi]cula|port[ãa]o|\bpiso|forro|\blaje|reformad|planejad|arm[áa]rio|ar[- ]condicionado|energia|solar|corredor|terra[çc]o|closet|c[ôo]modo|\bmur[oa]|cerca|escritura|documenta|financia|fgts|pr[óo]ximo|perto|acabamento|po[çc]o|aquecedor|alarme|c[âa]mera|elevador|portaria|condom[íi]nio|iptu|terreno|constru|m²/i;
+const DE_FORA=/r\$|creci|corretor|contato|whats|telefone|ligue|chame|agende|\bvisit|\d{4,}[-\s]?\d{4}|\(\d{2}\)|#|^(?:casa|apartamento|sobrado|terreno|ch[áa]cara|s[íi]tio)\b.*(?:venda|alug|loca)|^(?:à venda|aluga|vende|bairro|cidade|endere[çc]o|valor|pre[çc]o|descri[çc][ãa]o)\b/i;
+function linhasDaCasa(original){
+  return original.split("\n")
+    .map(l=>l.replace(/[*_~]/g,"").replace(/^[^\p{L}\p{N}]+/u,"").replace(/[\s;,.]+$/,"").trim())
+    .filter(l=>l&&l.length<=90&&DA_CASA.test(l)&&!DE_FORA.test(l))
+    .map(l=>l[0].toUpperCase()+l.slice(1));
 }

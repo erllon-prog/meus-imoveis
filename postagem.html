@@ -92,8 +92,8 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 </div>
 <label>Destaques</label>
 <div class="chips" id="chips"></div>
-<label for="extra">Outro detalhe (opcional)</label>
-<input id="extra" placeholder="perto da escola, reformada...">
+<label for="extra">Descrição da casa (uma coisa por linha)</label>
+<textarea id="extra" rows="6" placeholder="Sala&#10;Cozinha&#10;Área de serviço"></textarea>
 </div>
 </section>
 
@@ -125,6 +125,8 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <div id="resultado" hidden>
 <section>
 <h2>Instagram e Facebook</h2>
+<label for="estiloRapido">Layout da arte</label>
+<select id="estiloRapido"></select>
 <p id="semGancho" class="aviso" hidden>Para aparecer o botão Publicar agora, entre em <a href="index.html">Meus Imóveis</a> com o login e volte.</p>
 <div id="publicarBox" hidden>
 <p class="suave">Envia a arte do feed com o texto. Confira tudo antes.</p>
@@ -224,9 +226,9 @@ $("limpar").onclick=()=>{
 $("preencherTexto").onclick=()=>{
   const t=$("colado").value.trim(), av=$("coladoAviso");
   if(!t){av.textContent="Primeiro cole ou fale o texto no quadro acima.";return}
-  const {campos:d,destaques}=lerAnuncio(t);
+  const {campos:d,destaques,linhas}=lerAnuncio(t);
   for(const [id,v] of Object.entries(d))$(id).value=v;
-  $("extra").value="";
+  $("extra").value=linhas.join("\n");
   document.querySelectorAll("#chips input").forEach(c=>c.checked=destaques.includes(c.value));
   $("resultado").hidden=true; mostrarCampos(true); salvar();
   const falta=[["bairro","bairro"],["cidade","cidade"],["preco","preço"],["quartos","quartos"]].filter(([id])=>!d[id]&&!(id==="quartos"&&d.tipo==="Terreno")).map(x=>x[1]);
@@ -365,7 +367,7 @@ function dados(){
   const n=Number(v("preco").replace(/[^\d,]/g,"").replace(",","."));
   d.preco=n?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+(d.negocio==="Aluguel"?"/mês":""):"Consulte o valor";
   d.destaques=[...document.querySelectorAll("#chips input:checked")].map(c=>c.value);
-  if(d.extra)d.destaques.push(d.extra);
+  d.linhas=d.extra.split("\n").map(x=>x.trim()).filter(Boolean);
   return d;
 }
 const plural=(n,um,varios)=>Number(n)>0?n+" "+(Number(n)===1?um:varios):"";
@@ -383,21 +385,26 @@ const artigo=b=>/^(vila|chácara)/i.test(b)?"NA":"NO";
 function descricao(d){
   const tem=x=>d.destaques.includes(x);
   const q=plural(d.quartos,"quarto","quartos");
+  /* o que já está escrito na descrição não entra de novo */
+  const escrito=re=>d.linhas.some(l=>re.test(l));
+  const sem=(re,v)=>!escrito(re)&&v;
+  const dito=x=>d.linhas.some(l=>l.toLowerCase().includes(x.toLowerCase()));
   const fora=[...COMODOS,...DEPOIS,"Aceita financiamento"];
-  return [...COMODOS.filter(tem),
-    !tem("Banheiro social")&&plural(d.banheiros,"banheiro","banheiros"),
-    q&&q+(Number(d.suites)>0?", sendo "+plural(d.suites,"suíte","suítes"):""),
-    ...DEPOIS.filter(tem),
-    Number(d.vagas)>0&&"Garagem para "+plural(d.vagas,"carro","carros"),
-    Number(d.area)>0&&d.area+" m² de construção",
-    Number(d.terreno)>0&&"Terreno de "+d.terreno+" m²",
-    ...d.destaques.filter(x=>!fora.includes(x))].filter(Boolean);
+  return [...d.linhas,
+    ...COMODOS.filter(x=>tem(x)&&!dito(x)),
+    !tem("Banheiro social")&&sem(/banheiro|wc/i,plural(d.banheiros,"banheiro","banheiros")),
+    sem(/quarto|dormit/i,q&&q+(Number(d.suites)>0?", sendo "+plural(d.suites,"suíte","suítes"):"")),
+    ...DEPOIS.filter(x=>tem(x)&&!dito(x)),
+    sem(/garagem|vaga/i,Number(d.vagas)>0&&"Garagem para "+plural(d.vagas,"carro","carros")),
+    sem(/constru/i,Number(d.area)>0&&d.area+" m² de construção"),
+    sem(/terreno/i,Number(d.terreno)>0&&"Terreno de "+d.terreno+" m²"),
+    ...d.destaques.filter(x=>!fora.includes(x)&&!dito(x))].filter(Boolean);
 }
 function textos(d){
   const onde=d.bairro?` ${artigo(d.bairro)} ${d.bairro.toUpperCase()}`:"";
   const cabeca=`🏡 ${titulo(d).toUpperCase()}${onde} — ${d.cidade.toUpperCase()}/SP\n💰 ${d.preco}`;
   const lista=descricao(d).join("\n");
-  const fin=d.destaques.includes("Aceita financiamento")?"\n✅ Aceita financiamento bancário!":"";
+  const fin=d.destaques.includes("Aceita financiamento")&&!d.linhas.some(l=>/financia/i.test(l))?"\n✅ Aceita financiamento bancário!":"";
   const fim=["📲 Entre em contato e agende uma visita!",d.nome,"Corretora de Imóveis",d.creci&&"CRECI "+d.creci,d.zap&&"📞 "+d.zap,$("frase").value.trim()].filter(Boolean).join("\n");
   const tags=[tag(d.tipo+d.cidade),tag("imoveis"+d.cidade),tag(d.cidade+"sp"),tag(d.negocio==="Venda"?"avenda":"aluguel"),"#corretordeimoveis"].join(" ");
   const corpo=`${cabeca}\nDescrição:\n${lista}${fin}\n${fim}`;
@@ -547,8 +554,17 @@ $("form").onsubmit=e=>{
   $("iaAviso").textContent="";
   $("resultado").hidden=false;
   travarTexto();
+  $("estiloRapido").value=$("modelo").value;
   prepararPublicar();
   if(!document.body.classList.contains("pronta"))$("resultado").scrollIntoView({behavior:"smooth"});
+};
+
+/* trocar o layout redesenha só a arte, sem mexer no texto */
+$("estiloRapido").innerHTML=$("modelo").innerHTML;
+$("estiloRapido").onchange=()=>{
+  $("modelo").value=$("estiloRapido").value; salvar();
+  const d=dados(); $("imgFeed").src=arte(d,1080,1350); $("imgStory").src=arte(d,1080,1920);
+  prepararPublicar();
 };
 
 /* o texto aparece travado; "Revisar texto" libera a edição, que vale para Instagram e Facebook */
@@ -672,7 +688,11 @@ $("publicar").onclick=async()=>{
     if(!logada){location.href="index.html";return}
     const i=await Banco.obter(id); if(!i)throw 0;
     ["negocio","tipo","cidade","bairro","preco","quartos","suites","banheiros","vagas","area","terreno"].forEach(c=>$(c).value=i.dados[c]||"");
-    $("extra").value=""; document.querySelectorAll("#chips input").forEach(c=>c.checked=false);
+    /* a descrição guardada no cadastro vai para a publicação */
+    const nomes=[...document.querySelectorAll("#chips input")].map(c=>c.value);
+    let linhas=(i.dados.obs||"").split("\n").map(x=>x.trim()).filter(Boolean);
+    if(linhas.length===1){const p=linhas[0].split(/,\s*/); if(p.every(x=>nomes.includes(x)))linhas=p}
+    $("extra").value=linhas.join("\n"); document.querySelectorAll("#chips input").forEach(c=>c.checked=linhas.includes(c.value));
     fotos=[];
     for(const ref of i.fotos.slice(0,5)){
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; fotos.push(img);

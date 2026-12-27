@@ -90,7 +90,7 @@ button,.botao{display:block;text-align:center;text-decoration:none;font:inherit;
 <div><label for="area">Construção (m²)</label><input id="area" type="number" min="0"></div>
 <div><label for="terreno">Terreno (m²)</label><input id="terreno" type="number" min="0"></div>
 </div>
-<label for="obs">Anotações</label><textarea id="obs" rows="4"></textarea>
+<label for="obs">Descrição da casa (vai na publicação)</label><textarea id="obs" rows="8"></textarea>
 </section>
 <section>
 <h2>Proprietário</h2>
@@ -160,10 +160,10 @@ $("aMao").onclick = () => mostrarCampos(true);
 $("preencherTexto").onclick = () => {
   const t = $("colado").value.trim(), av = $("coladoAviso");
   if (!t) { av.textContent = "Primeiro cole ou fale o texto no quadro acima."; return; }
-  const { campos, destaques } = lerAnuncio(t);
+  const { campos, destaques, linhas } = lerAnuncio(t);
   campos.endereco = ((t.match(/(?<!\p{L})(?:rua|r\.|avenida|av\.?|travessa|alameda)\s+[^\n,–—]+(?:,\s*(?:n[º°.]?\s*)?|\s+n[º°.]?\s*|\s+)\d+/iu) || [])[0] || "");
   for (const [id, v] of Object.entries(campos)) if (v && $(id)) $(id).value = v;
-  if (destaques.length && !$("obs").value) $("obs").value = destaques.join(", ");
+  if (!$("obs").value) $("obs").value = [...linhas, ...destaques.filter(d => !linhas.some(l => l.toLowerCase().includes(d.toLowerCase())))].join("\n");
   mostrarCampos(true); conferirEndereco(); rascunho(); $("postar").hidden = true;
   av.textContent = "Preenchido. Confira os campos abaixo e toque em Salvar.";
 };
