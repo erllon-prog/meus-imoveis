@@ -58,7 +58,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 <form id="form">
 <section id="sec1">
 <h2>1. Escolha as fotos</h2>
-<label for="fotos">Escolha até 5 fotos (a primeira é a principal)</label>
+<label for="fotos">Escolha até 10 fotos (a primeira é a principal)</label>
 <input id="fotos" type="file" accept="image/*" multiple>
 <p id="fotosInfo" class="suave" aria-live="polite">As fotos não saem do seu aparelho.</p>
 <div class="minis" id="minis"></div>
@@ -267,7 +267,7 @@ mostrarCampos(["bairro","preco","quartos"].some(id=>$(id).value));
 
 let fotos=[];
 $("fotos").onchange=async()=>{
-  const arqs=[...$("fotos").files].slice(0,5); fotos=[];
+  const arqs=[...$("fotos").files].slice(0,10); fotos=[];
   let falhas=0;
   for(const f of arqs){
     const url=URL.createObjectURL(f), img=new Image(); img.src=url;
@@ -675,12 +675,18 @@ $("publicar").onclick=async()=>{
   const b=$("publicar");
   if(!armado){armado=true; b.textContent="Toque de novo para confirmar"; $("pubAviso").textContent="⚠️ Ainda não foi. Toque mais uma vez no botão para publicar."; return}
   b.disabled=true; b.textContent="Enviando..."; $("pubAviso").textContent="⏳ Enviando, espere...";
-  const bin=atob($("imgFeed").src.split(",")[1]), envio=new FormData();
-  envio.append("foto",new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"}),"imovel.jpg");
-  envio.append("instagram",$("tInsta").value);
-  envio.append("facebook",$("tFace").value);
+  /* capa com a arte + as outras fotos; o Instagram aceita de 2 a 10 por publicação */
+  const imagens=[$("imgFeed"),...document.querySelectorAll("#extras img")].slice(0,10);
+  if(imagens.length<2){b.textContent="Falta foto"; $("pubAviso").textContent="⚠️ Coloque pelo menos 2 fotos na casa para publicar."; return}
   try{
-    const r=await fetch(lerGancho(),{method:"POST",body:envio});
+    const blobs=imagens.map(i=>{const bin=atob(i.src.split(",")[1]); return new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"})});
+    $("pubAviso").textContent="⏳ Enviando "+blobs.length+" fotos, espere...";
+    const links=await Banco.linksParaPublicar(blobs);
+    const r=await fetch(lerGancho(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      instagram:$("tInsta").value, facebook:$("tFace").value,
+      fotos:links.map(url=>({type:"url",url})),
+      arquivos:links.map(u=>({media_type:"IMAGE",image_url:u}))
+    })});
     if(!r.ok)throw 0;
     b.textContent="✅ Enviado"; $("pubAviso").textContent="✅ Enviado para publicação. Em um minuto, confira no Instagram e no Facebook.";
   }catch(_){
@@ -752,7 +758,7 @@ $("publicar").onclick=async()=>{
     if(linhas.length===1){const p=linhas[0].split(/,\s*/); if(p.every(x=>nomes.includes(x)))linhas=p}
     $("extra").value=linhas.join("\n"); document.querySelectorAll("#chips input").forEach(c=>c.checked=linhas.includes(c.value));
     fotos=[];
-    for(const ref of i.fotos.slice(0,5)){
+    for(const ref of i.fotos.slice(0,10)){
       const img=new Image(); img.src=await Banco.urlFoto(ref); await img.decode(); img.original=img; fotos.push(img);
     }
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);

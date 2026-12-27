@@ -75,6 +75,20 @@ window.Banco = (() => {
       const r = await sb.storage.from("fotos").download(uid + "/gancho.txt");
       return r.error ? "" : (await r.data.text()).trim();
     },
+    /* copia as imagens prontas para a nuvem e devolve links temporários, que o Make usa para publicar */
+    async linksParaPublicar(blobs) {
+      if (teste) throw new Error("sem conta");
+      const uid = (await sb.auth.getUser()).data.user.id, pasta = uid + "/pub";
+      const antigas = ok(await sb.storage.from("fotos").list(pasta)) || [];
+      if (antigas.length) await sb.storage.from("fotos").remove(antigas.map(a => pasta + "/" + a.name));
+      const caminhos = [];
+      for (const blob of blobs) {
+        const caminho = pasta + "/" + crypto.randomUUID() + ".jpg";
+        ok(await sb.storage.from("fotos").upload(caminho, blob, { contentType: "image/jpeg" }));
+        caminhos.push(caminho);
+      }
+      return ok(await sb.storage.from("fotos").createSignedUrls(caminhos, 86400)).map(l => l.signedUrl);
+    },
     async urlFoto(ref) {
       if (teste) return ref;
       const blob = ok(await sb.storage.from("fotos").download(ref));
