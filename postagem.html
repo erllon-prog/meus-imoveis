@@ -155,7 +155,7 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <h2>Instagram e Facebook</h2>
 <label for="estiloRapido">Layout da arte</label>
 <select id="estiloRapido"></select>
-<label class="check"><input type="checkbox" id="limpar" checked> ✂️ Tirar texto escrito nas fotos</label>
+<label class="check"><input type="checkbox" id="tirarTexto" checked> ✂️ Tirar texto escrito nas fotos</label>
 <p id="limparAviso" class="suave" aria-live="polite"></p>
 <div id="capasBox" hidden>
 <p class="suave">Capa: toque em outra foto para trocar.</p>
@@ -302,7 +302,7 @@ let fotos=[];
 /* tira a faixa de texto das fotos antes de montar a arte; se demorar ou falhar, segue com a original */
 async function limparFotos(aviso){
   let tirou=0; const fim=Date.now()+45000; $("limparAviso").textContent="";
-  if(!$("limpar").checked)return;
+  if(!$("tirarTexto").checked)return;
   for(let i=0;i<fotos.length&&Date.now()<fim;i++){
     aviso.textContent="Procurando texto nas fotos... "+(i+1)+" de "+fotos.length;
     try{const nova=await Promise.race([Limpar.foto(fotos[i]),new Promise((_,x)=>setTimeout(x,Math.max(1000,fim-Date.now())))]); if(nova){fotos[i]=nova; tirou++}}
@@ -310,8 +310,8 @@ async function limparFotos(aviso){
   }
   $("limparAviso").textContent=tirou?"Tirei o texto de "+tirou+" foto(s). Desmarque para voltar à original.":"Não achei texto nas bordas das fotos.";
 }
-$("limpar").onchange=async()=>{
-  if($("limpar").checked){esperar("Procurando texto nas fotos..."); await limparFotos({set textContent(t){esperar(t)}})}
+$("tirarTexto").onchange=async()=>{
+  if($("tirarTexto").checked){esperar("Procurando texto nas fotos..."); await limparFotos({set textContent(t){esperar(t)}})}
   else{fotos=fotos.map(f=>f.original||f); $("limparAviso").textContent=""}
   minis(); $("form").requestSubmit(); esperar("");
 };
