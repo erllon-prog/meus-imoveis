@@ -1,29 +1,39 @@
-/* aviso de nova versão: suba o número aqui e em versao.json a cada publicação */
+/* aviso de nova versão: a cada publicação suba o número aqui e em versao.json, com as "novidades" */
 (() => {
-  const VERSAO = "45";
+  const VERSAO = "46";
   let aviso;
   async function conferir() {
     if (aviso) return;
+    let nova;
     try {
-      const r = await fetch("versao.json?t=" + Date.now(), { cache: "no-store" });
-      const { versao } = await r.json();
-      if (versao === VERSAO) return;
+      nova = await (await fetch("versao.json?t=" + Date.now(), { cache: "no-store" })).json();
+      if (nova.versao === VERSAO) return;
     } catch (_) { return; }
-    aviso = document.createElement("div");
-    aviso.setAttribute("role", "status");
-    aviso.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:656px;margin:auto;padding:12px 14px;border-radius:14px;background:var(--cartao);color:var(--texto);border:2px solid var(--cor);box-shadow:0 6px 24px rgba(0,0,0,.3)";
-    const t = document.createElement("span"), b = document.createElement("button");
-    t.textContent = "Nova versão disponível";
-    b.type = "button"; b.textContent = "Atualizar";
-    b.style.cssText = "width:auto;margin:0;padding:10px 16px;font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--cor);color:var(--corTexto,#fff)";
+    /* não interrompe uma publicação em andamento nem o apagador de logo */
+    if (["espera", "editor"].some(id => document.getElementById(id)?.hidden === false)) return void setTimeout(conferir, 5000);
+    if (aviso) return;
+    const el = (tag, estilo, texto) => { const e = document.createElement(tag); e.style.cssText = estilo; if (texto) e.textContent = texto; return e; };
+    aviso = el("div", "position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(40,28,16,.55);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)");
+    aviso.setAttribute("role", "dialog"); aviso.setAttribute("aria-label", "Tem versão nova");
+    const caixa = el("div", "width:100%;max-width:380px;max-height:100%;overflow:auto;box-sizing:border-box;padding:26px 22px;border-radius:24px;background:#fffdf9;color:#33251a;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)");
+    const b = el("button", "width:100%;margin:18px 0 0;padding:18px;font:inherit;font-size:20px;font-weight:700;border:0;border-radius:999px;background:#5a4028;color:#fffaf0", "Atualizar agora");
+    const depois = el("button", "display:block;width:auto;margin:10px auto 0;padding:8px;font:inherit;font-size:15px;border:0;background:none;color:#7d6c5b;text-decoration:underline", "Depois");
+    b.type = depois.type = "button";
     b.onclick = async () => {
       b.textContent = "Atualizando..."; b.disabled = true;
       /* renova o que o iPhone guardou antes de recarregar */
-      const arquivos = [location.href, "index.html", "postagem.html", "vitrine.html", "dados.js", "ler.js", "config.js", "versao.js", "estilo.css"];
+      const arquivos = [location.href, "index.html", "postagem.html", "vitrine.html", "dados.js", "ler.js", "limpar.js", "config.js", "versao.js", "estilo.css"];
       await Promise.all(arquivos.map(a => fetch(a, { cache: "reload" }).catch(() => {})));
       location.reload();
     };
-    aviso.append(t, b); document.body.append(aviso);
+    depois.onclick = () => aviso.remove();
+    caixa.append(el("div", "font-size:44px;line-height:1", "✨"), el("strong", "display:block;margin-top:8px;font-size:24px", "Tem versão nova!"));
+    if (nova.novidades?.length) {
+      const ul = el("ul", "margin:14px 0 0;padding-left:20px;text-align:left;font-size:15px;line-height:1.45;color:#7d6c5b");
+      ul.append(...nova.novidades.map(n => el("li", "margin-bottom:4px", n)));
+      caixa.append(ul);
+    }
+    caixa.append(b, depois); aviso.append(caixa); document.body.append(aviso);
   }
   conferir();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) conferir(); });
