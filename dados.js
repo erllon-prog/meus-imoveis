@@ -12,12 +12,12 @@ window.Banco = (() => {
 
   async function iniciar() {
     if (teste) return true;
-    await new Promise((res, rej) => {
+    if (!sb) await new Promise((res, rej) => {
       const s = document.createElement("script");
       s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
       s.onload = res; s.onerror = rej; document.head.append(s);
     });
-    sb = supabase.createClient(CONFIG.url, CONFIG.chave);
+    sb = sb || supabase.createClient(CONFIG.url, CONFIG.chave);
     return !!(await sb.auth.getSession()).data.session;
   }
 
@@ -51,6 +51,17 @@ window.Banco = (() => {
       const caminho = uid + "/" + crypto.randomUUID() + ".jpg";
       ok(await sb.storage.from("fotos").upload(caminho, blob, { contentType: "image/jpeg" }));
       return caminho;
+    },
+    async salvarMarca(nome, blob) {
+      if (teste) return;
+      const uid = (await sb.auth.getUser()).data.user.id;
+      ok(await sb.storage.from("fotos").upload(uid + "/marca-" + nome + ".png", blob, { contentType: "image/png", upsert: true }));
+    },
+    async lerMarca(nome) {
+      if (teste) return null;
+      const uid = (await sb.auth.getUser()).data.user.id;
+      const r = await sb.storage.from("fotos").download(uid + "/marca-" + nome + ".png");
+      return r.error ? null : URL.createObjectURL(r.data);
     },
     async urlFoto(ref) {
       if (teste) return ref;
