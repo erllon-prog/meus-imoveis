@@ -65,8 +65,8 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #semGancho a{color:var(--cor)}
 #previa[readonly]{opacity:.85;resize:none}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=47">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Poppins:wght@300;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=48">
 </head>
 <body>
 <div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><ul id="passos"></ul><span id="tempo"></span><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
@@ -201,6 +201,9 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 </section>
 <section>
 <h2>Stories do WhatsApp e do Instagram</h2>
+<label for="tipoStory">Como fica o story</label>
+<select id="tipoStory"><option value="uma">Uma foto só</option><option value="montagem">Montagem com 3 fotos</option></select>
+<p id="montagemDica" class="suave" hidden></p>
 <img id="imgStory" class="arte" alt="Arte do imóvel para os stories">
 <button type="button" data-salvar="imgStory" data-nome="imovel-story.jpg" hidden>Salvar imagem</button>
 <button type="button" id="mandarStory">Enviar para o story</button>
@@ -602,6 +605,62 @@ function padrao(x,d,W,H){
   /* sem a moldura (outro aparelho sem acesso): ao menos o contato aparece */
   if(!m){caixa(x,0,H-190*e,W,190*e,0,"#ece7da"); escrever(x,[d.zap,d.creci&&"CRECI "+d.creci].filter(Boolean).join("  ·  "),W/2,H-95*e,40,marrom,{max:W-60})}
 }
+/* story em montagem: as 3 primeiras fotos, uma embaixo da outra, como a arte dela */
+function montagem(d,usar){
+  const W=1080, H=1920, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const x=cv.getContext("2d"), m=marca.moldura, k=m?m.naturalWidth/1320:1, LARGA="Oswald,'Arial Narrow',sans-serif";
+  const txt=(s,px,py,tam,cor,o={})=>escrever(x,s,px,py,tam,cor,{fonte:LARGA,peso:"400",max:1000,...o});
+  const sombra=ligada=>{x.shadowColor=ligada?"rgba(0,0,0,.65)":"transparent"; x.shadowBlur=ligada?16:0; x.shadowOffsetY=ligada?4:0};
+  x.fillStyle="#fff"; x.fillRect(0,0,W,H);
+  const n=usar.length, alto=(1770-26*(n-1))/n, topo2=14+alto+26;
+  usar.forEach((f,i)=>cobrir(x,f,12,14+i*(alto+26),W-24,alto));
+  if(m)x.drawImage(m,0,0,1320*k,265*k,0,0,W,265*W/1320);
+  else assinaturaTopo(x,d,W/2,30,300,130);
+  sombra(true);
+  txt(d.tipo.toUpperCase()+(d.negocio==="Venda"?" À VENDA":" PARA ALUGAR"),W/2,14+alto-75,112,"#fff",{peso:"600",max:980});
+  txt(d.preco,W/2,topo2+72,92,"#fff");
+  /* endereço em até duas linhas */
+  const linhas=[""]; x.font="400 58px "+LARGA;
+  for(const palavra of lugar(d).split(" ")){
+    const junto=(linhas.at(-1)+" "+palavra).trim();
+    if(x.measureText(junto).width>900&&linhas.at(-1)&&linhas.length<2)linhas.push(palavra); else linhas[linhas.length-1]=junto;
+  }
+  linhas.forEach((l,i)=>txt(l,W/2,topo2+alto-(linhas.length-i)*80-20,58,"#fff",{max:980}));
+  sombra(false);
+  /* rodapé: o desenho em linhas da moldura, o contato e ela ao lado */
+  if(m)x.drawImage(m,0,1072*k,530*k,30*k,0,1752,530,30), x.drawImage(m,0,1072*k,530*k,30*k,530,1752,550,30);
+  x.fillStyle="#f6f3ea"; x.fillRect(0,1782,W,H-1782);
+  const meio=marca.retrato?395:W/2, marrom="#33251a", o={fonte:LETRA,max:720};
+  escrever(x,"AGENDE SUA VISITA:",meio,1815,34,marrom,{...o,peso:"700"});
+  escrever(x,d.zap,meio,1860,48,"#8a6a2c",{...o,peso:"700"});
+  escrever(x,d.creci&&"CRECI "+d.creci,meio,1899,22,marrom,{...o,peso:"600"});
+  if(marca.retrato)pessoa(x,marca.retrato,H-540,540,0);
+  return cv.toDataURL("image/jpeg",.92);
+}
+const querMontagem=()=>{try{return localStorage.getItem("tipo-story")==="montagem"}catch(_){return false}};
+/* quais fotos vão para o story: as marcadas nas miniaturas (até 4) */
+let escolhaStory=null;
+const chave=f=>f.original||f;
+function doStory(){
+  if(!escolhaStory||(escolhaStory.size&&!fotos.some(f=>escolhaStory.has(chave(f)))))escolhaStory=new Set(fotos.slice(0,3).map(chave));
+  return fotos.slice(0,10).filter(f=>escolhaStory.has(chave(f))).slice(0,4);
+}
+function marcarStory(i){
+  const f=chave(fotos[i]), usar=doStory();
+  if(escolhaStory.has(f))escolhaStory.delete(f);
+  else if(usar.length>=4){$("capaAviso").textContent="No story cabem no máximo 4 fotos. Desmarque uma antes."; return}
+  else escolhaStory.add(f);
+  $("capaAviso").textContent=""; capas(); $("imgStory").src=arteStory(dados());
+}
+function arteStory(d){
+  const quer=querMontagem(), usar=quer?doStory():[];
+  $("tipoStory").value=quer?"montagem":"uma";
+  $("montagemDica").hidden=!quer;
+  $("montagemDica").textContent=usar.length>1?"Montagem com "+usar.length+" fotos. Marque 3 ou 4 nas miniaturas lá em cima.":"Com menos de 2 fotos marcadas vai uma foto só.";
+  if(usar.length>1)return montagem(d,usar);
+  if(!usar.length)return arte(d,1080,1920);
+  const antes=fotos; fotos=[usar[0]]; try{return arte(d,1080,1920)}finally{fotos=antes}
+}
 function arte(d,W,H){
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   const x=cv.getContext("2d"), story=H>1500, pe=story?190:0;
@@ -672,7 +731,7 @@ $("form").onsubmit=e=>{
   $("aviso").textContent=d.creci?"":"Atenção: preencha o CRECI, ele precisa aparecer no anúncio.";
   textos(d);
   $("imgFeed").src=arte(d,1080,alturaFeed());
-  $("imgStory").src=arte(d,1080,1920);
+  $("imgStory").src=arteStory(d);
   desenharExtras(d); capas();
   $("extrasBox").hidden=fotos.length<2;
   $("iaAviso").textContent="";
@@ -703,13 +762,20 @@ function verFoto(i){
   $("verNumero").textContent="Foto "+(vendo+1)+" de "+prontas.length+(vendo?"":" (capa)");
   $("verCapa").hidden=!vendo; $("verFoto").hidden=false;
 }
+$("tipoStory").onchange=async()=>{
+  try{localStorage.setItem("tipo-story",$("tipoStory").value)}catch(_){}
+  try{await Promise.race([Promise.all(["400 90px Oswald","600 90px Oswald"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
+  capas(); $("imgStory").src=arteStory(dados());
+};
 $("verAntes").onclick=()=>verFoto(vendo-1);
 $("verDepois").onclick=()=>verFoto(vendo+1);
 $("verFechar").onclick=()=>{$("verFoto").hidden=true};
 $("verCapa").onclick=()=>{$("verFoto").hidden=true; trocarCapa(vendo)};
 $("verLogo").onclick=()=>{$("verFoto").hidden=true; abrirEditor(vendo)};
 function capas(){
-  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto});
+  const usar=querMontagem()?doStory():null;
+  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto,
+    story:usar&&{marcada:i=>usar.includes(fotos[i]),alternar:marcarStory}});
   $("capasBox").hidden=fotos.length<2;
 }
 /* a foto sem o texto não guarda o número dela: vem da original */
@@ -717,7 +783,7 @@ const refDe=f=>f.ref||f.original?.ref;
 /* nova ordem ou foto a menos: refaz as artes, sem mexer no texto, e guarda no cadastro */
 async function arrumar(novas,fora,aviso){
   fotos=novas;
-  const d=dados(); $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arte(d,1080,1920);
+  const d=dados(); $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arteStory(d);
   desenharExtras(d); capas(); minis(); prepararPublicar();
   const id=new URLSearchParams(location.search).get("imovel"), refs=fotos.map(refDe).filter(Boolean);
   if(!id||!(refs.length||fora))return;
@@ -740,7 +806,7 @@ const trocarCapa=i=>moverFoto(i,0);
 $("estiloRapido").innerHTML=$("modelo").innerHTML;
 $("estiloRapido").onchange=()=>{
   $("modelo").value=$("estiloRapido").value; salvar();
-  const d=dados(); $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arte(d,1080,1920);
+  const d=dados(); $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arteStory(d);
   prepararPublicar();
 };
 
@@ -771,7 +837,7 @@ $("previa").addEventListener("paste",e=>{
   for(const id of ["preco","quartos","suites","banheiros","vagas","area","terreno"])if(c[id])$(id).value=c[id];
   document.querySelectorAll("#chips input").forEach(x=>x.checked=destaques.includes(x.value));
   salvar(); const d=dados(); textos(d); travarTexto();
-  $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arte(d,1080,1920); prepararPublicar();
+  $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arteStory(d); prepararPublicar();
   guardarDescricao();
 });
 $("colarDeNovo").onclick=()=>{
@@ -901,7 +967,7 @@ $("publicar").onclick=async()=>{
   };
 })();
 </script>
-<script src="fotos.js?v=47"></script>
+<script src="fotos.js?v=48"></script>
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="ler.js"></script>
@@ -949,7 +1015,7 @@ $("publicar").onclick=async()=>{
     await limparFotos({set textContent(t){esperar(t)}}); esperar("Montando a arte...");
     minis(); salvar(); mostrarCampos(true); vindoDoCadastro(true);
     $("fotosInfo").textContent=fotos.length+" foto(s) do cadastro.";
-    try{await Promise.race([Promise.all(["300","600","700"].map(p=>document.fonts.load(p+" 40px Poppins"))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
+    try{await Promise.race([Promise.all(["300 40px Poppins","600 40px Poppins","700 40px Poppins","400 40px Oswald","600 40px Oswald"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))])}catch(_){}
     if(fotos.length){modoPronta(true); $("form").requestSubmit(); scrollTo(0,0);}
     clearTimeout(limiteEspera); esperar("");
     if(new URLSearchParams(location.search).get("story"))$("mandarStory").scrollIntoView({block:"center"});

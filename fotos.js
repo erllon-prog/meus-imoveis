@@ -13,6 +13,10 @@ window.Grade = (area, fotos, acoes) => {
     tile.append(ver,
       botao("estrela", i ? "☆" : "★ Capa", i ? "Usar a foto " + (i + 1) + " como capa" : "Foto de capa", () => { if (i) acoes.mover(i, 0); }),
       botao("x", "✕", "Excluir a foto " + (i + 1), () => acoes.excluir(i)));
+    if (acoes.story) {
+      const vai = acoes.story.marcada(i), s = botao("story" + (vai ? " vai" : ""), vai ? "✓ Story" : "+ Story", (vai ? "Tirar do story a foto " : "Pôr no story a foto ") + (i + 1), () => acoes.story.alternar(i));
+      s.setAttribute("aria-pressed", vai); tile.append(s);
+    }
     return tile;
   }));
   area.mover = acoes.mover;
@@ -46,7 +50,7 @@ window.Grade = (area, fotos, acoes) => {
   }
   area.addEventListener("pointerdown", e => {
     limpar();
-    if (e.button || e.target.closest(".x, .estrela")) return;
+    if (e.button || e.target.closest(".x, .estrela, .story")) return;
     item = e.target.closest(".tile"); if (!item) return;
     x0 = e.clientX; y0 = e.clientY;
     if (e.pointerType !== "mouse") espera = setTimeout(levantar, 280);
