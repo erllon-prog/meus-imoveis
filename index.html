@@ -42,7 +42,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 .selo.pendente{border-color:var(--aviso);color:var(--aviso)}
 .selo.publicada{border-color:var(--cor);color:var(--cor)}
 </style>
-<link rel="stylesheet" href="estilo.css?v=45">
+<link rel="stylesheet" href="estilo.css?v=47">
 </head>
 <body>
 <main>
@@ -109,6 +109,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <section>
 <h2>1. Fotos da casa</h2>
 <input id="novasFotos" type="file" accept="image/*" multiple aria-label="Adicionar fotos">
+<p id="ordemDica" class="suave" hidden>Segure e arraste para mudar a ordem. A primeira é a capa.</p>
 <div class="minis" id="minis"></div>
 </section>
 <section id="contar">
@@ -159,6 +160,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <p id="fichaAviso" class="aviso" aria-live="polite"></p>
 </form>
 </main>
+<script src="fotos.js?v=47"></script>
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="ler.js"></script>
@@ -368,21 +370,15 @@ function rascunho() { try { localStorage.setItem(chaveRascunho(), JSON.stringify
 $("ficha").addEventListener("input", e => { if (e.target.id !== "novasFotos") { rascunho(); $("postar").hidden = true; } });
 
 async function minis() {
-  const itens = await Promise.all(fotos.map(async (ref, n) => {
-    const d = document.createElement("div"), img = new Image(), b = el("button", "Tirar", "leve");
-    img.alt = "Foto " + (n + 1); b.type = "button";
-    b.onclick = () => { fotos = fotos.filter(f => f !== ref); rascunho(); $("postar").hidden = true; minis(); };
-    try { img.src = await Banco.urlFoto(ref); } catch (_) {}
-    const moldura = el("div"); moldura.className = "foto"; moldura.append(img);
-    if (n === 0) { const f = el("span", "⭐ Capa"); f.className = "flag"; moldura.append(f); d.append(moldura, b); }
-    else {
-      const c = el("button", "⭐ Ser a capa", "leve"); c.type = "button";
-      c.onclick = () => { fotos = [ref, ...fotos.filter(f => f !== ref)]; rascunho(); $("postar").hidden = true; minis(); $("fichaAviso").textContent = "Capa trocada. Toque em Salvar."; };
-      d.append(moldura, c, b);
-    }
-    return d;
-  }));
-  $("minis").replaceChildren(...itens);
+  const lista = fotos;
+  const enderecos = await Promise.all(lista.map(ref => Banco.urlFoto(ref).catch(() => "")));
+  if (lista !== fotos) return;
+  const mudou = aviso => { rascunho(); $("postar").hidden = true; minis(); $("fichaAviso").textContent = aviso + " Toque em Salvar."; };
+  Grade($("minis"), enderecos, {
+    mover: (de, para) => { const n = [...fotos], [f] = n.splice(de, 1); n.splice(para, 0, f); fotos = n; mudou("Ordem trocada."); },
+    excluir: i => { fotos = fotos.filter((_, n) => n !== i); mudou("Foto excluída."); }
+  });
+  $("ordemDica").hidden = lista.length < 2;
 }
 /* reduz a foto antes de guardar, para caber no plano gratuito */
 async function reduzir(arquivo) {

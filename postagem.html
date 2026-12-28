@@ -55,11 +55,6 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #tela{display:block;max-width:100%;max-height:55vh;margin:10px auto;touch-action:none;cursor:crosshair;border-radius:8px}
 .check{display:flex;gap:10px;align-items:center}.check input{width:24px;height:24px;flex:none}
 [hidden]{display:none!important}
-#capas{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
-#capas button{flex:0 0 96px;width:96px;height:96px;margin:0;padding:0;position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;background:none}
-#capas button.capa{border-color:#a8893f}
-#capas img{width:100%;height:100%;object-fit:cover;display:block}
-#capas span{position:absolute;top:4px;left:4px;background:#a8893f;color:#fff;font-size:12px;font-weight:700;border-radius:20px;padding:3px 8px}
 #pubAviso:not(:empty){border:2px solid var(--cor);border-radius:12px;padding:14px;font-size:20px;text-align:center}
 /* casa que veio do cadastro: só a arte e os botões de enviar */
 .pronta #form>section,.pronta #form>button,.pronta #passosTexto,.pronta #extrasBox,.pronta #textosAntigos,.pronta #zapAntigo{display:none}
@@ -71,7 +66,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #previa[readonly]{opacity:.85;resize:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=45">
+<link rel="stylesheet" href="estilo.css?v=47">
 </head>
 <body>
 <div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><ul id="passos"></ul><span id="tempo"></span><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
@@ -179,7 +174,7 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <label class="check"><input type="checkbox" id="tirarTexto" checked> ✂️ Tirar texto escrito nas fotos</label>
 <p id="limparAviso" class="suave" aria-live="polite"></p>
 <div id="capasBox" hidden>
-<p class="suave">Toque numa foto para ver de perto ou trocar a capa.</p>
+<p class="suave">Toque para ver. Segure e arraste para mudar a ordem. A primeira é a capa.</p>
 <div id="capas"></div>
 <p id="capaAviso" class="suave" aria-live="polite"></p>
 </div>
@@ -714,26 +709,32 @@ $("verFechar").onclick=()=>{$("verFoto").hidden=true};
 $("verCapa").onclick=()=>{$("verFoto").hidden=true; trocarCapa(vendo)};
 $("verLogo").onclick=()=>{$("verFoto").hidden=true; abrirEditor(vendo)};
 function capas(){
-  $("capas").replaceChildren(...fotos.slice(0,10).map((f,i)=>{
-    const b=document.createElement("button"), img=new Image();
-    b.type="button"; img.src=f.src; img.alt=""; b.append(img);
-    b.setAttribute("aria-label","Ver a foto "+(i+1)+(i?"":" (capa)"));
-    if(!i){const s=document.createElement("span"); s.textContent="⭐ Capa"; b.append(s); b.className="capa"}
-    b.onclick=()=>verFoto(i);
-    return b;
-  }));
+  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto});
   $("capasBox").hidden=fotos.length<2;
 }
-async function trocarCapa(i){
-  const [f]=fotos.splice(i,1); fotos.unshift(f);
+/* a foto sem o texto não guarda o número dela: vem da original */
+const refDe=f=>f.ref||f.original?.ref;
+/* nova ordem ou foto a menos: refaz as artes, sem mexer no texto, e guarda no cadastro */
+async function arrumar(novas,fora,aviso){
+  fotos=novas;
   const d=dados(); $("imgFeed").src=arte(d,1080,alturaFeed()); $("imgStory").src=arte(d,1080,1920);
-  desenharExtras(d); capas(); minis(); prepararPublicar(); $("capas").scrollLeft=0;
-  const id=new URLSearchParams(location.search).get("imovel"); if(!id||!f.ref)return;
+  desenharExtras(d); capas(); minis(); prepararPublicar();
+  const id=new URLSearchParams(location.search).get("imovel"), refs=fotos.map(refDe).filter(Boolean);
+  if(!id||!(refs.length||fora))return;
   try{
-    const c=await Banco.obter(id); c.fotos=[f.ref,...c.fotos.filter(r=>r!==f.ref)]; await Banco.salvar(c);
-    $("capaAviso").textContent="Capa trocada e salva.";
-  }catch(_){$("capaAviso").textContent="Capa trocada só desta vez: não consegui salvar."}
+    const c=await Banco.obter(id); c.fotos=[...refs,...c.fotos.filter(r=>r!==fora&&!refs.includes(r))]; await Banco.salvar(c);
+    $("capaAviso").textContent=aviso+" Salvo.";
+  }catch(_){$("capaAviso").textContent=aviso+" Só desta vez: não consegui salvar."}
 }
+function moverFoto(de,para){
+  const n=[...fotos], [f]=n.splice(de,1); n.splice(para,0,f);
+  arrumar(n,null,para?"Ordem trocada.":"Capa trocada.");
+}
+function excluirFoto(i){
+  if(fotos.length<2||!confirm("Excluir esta foto da casa?"))return;
+  arrumar(fotos.filter((_,n)=>n!==i),refDe(fotos[i]),"Foto excluída.");
+}
+const trocarCapa=i=>moverFoto(i,0);
 
 /* trocar o layout redesenha só a arte, sem mexer no texto */
 $("estiloRapido").innerHTML=$("modelo").innerHTML;
@@ -900,6 +901,7 @@ $("publicar").onclick=async()=>{
   };
 })();
 </script>
+<script src="fotos.js?v=47"></script>
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="ler.js"></script>

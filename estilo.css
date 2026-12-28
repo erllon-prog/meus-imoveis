@@ -40,3 +40,17 @@ details summary{color:var(--cor)}
 a.voltar,button.leve.voltar{display:inline-flex;align-items:center;width:auto;min-height:50px;margin:4px 0 14px;padding:0 22px;font-size:18px;font-weight:700;border:1.5px solid #d8c9a6;border-radius:999px;background:var(--cartao);color:var(--cor);text-decoration:none}
 a.voltar+h1,button.voltar+h1{display:block;margin:0 0 14px;font-size:30px}
 .casa>button.leve.story{border:1.5px solid #8a6400;color:#8a6400;text-decoration:none;padding:12px;margin-top:8px}
+/* grade de fotos */
+.grade{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0;overflow:visible}
+.grade .tile{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grade .tile button{margin:0;width:auto;min-height:0;border:0;line-height:1}
+.grade .tile button.ver{display:block;width:100%;padding:0;background:none;border-radius:12px;overflow:hidden;border:3px solid transparent}
+.grade .tile.capa button.ver{border-color:var(--ouro)}
+.grade .tile img{width:100%;aspect-ratio:1;object-fit:cover;display:block;pointer-events:none}
+.grade .tile button.x,.grade .tile button.estrela{position:absolute;top:6px;height:34px;min-width:34px;border-radius:999px;padding:0 9px;font-size:17px;color:#fff;background:rgba(30,20,10,.62)}
+.grade .tile button.x{right:6px}
+.grade .tile button.estrela{left:6px}
+.grade .tile.capa button.estrela{background:var(--ouro);font-size:13px;height:28px;min-width:0;top:8px;left:8px}
+.grade .tile.levada{z-index:3;opacity:.9;cursor:grabbing}
+.grade .tile.levada img{box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.grade .tile.alvo button.ver{border:3px dashed var(--cor)}
