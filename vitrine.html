@@ -18,10 +18,11 @@ section{background:var(--cartao);border:1px solid var(--borda);margin-top:18px;o
 .obs{white-space:pre-line}
 .botao{display:block;text-align:center;text-decoration:none;font-weight:700;background:var(--cor);color:var(--corTexto)}
 </style>
-<link rel="stylesheet" href="estilo.css?v=48">
+<link rel="stylesheet" href="estilo.css?v=49">
 </head>
 <body>
 <main>
+<a href="index.html" class="voltar" id="voltarApp" hidden>‹ Voltar para Meus Imóveis</a>
 <p class="marca" id="quem"></p>
 <h1>Casas disponíveis</h1>
 <p class="suave" id="aviso">Carregando...</p>
@@ -31,6 +32,8 @@ section{background:var(--cartao);border:1px solid var(--borda);margin-top:18px;o
 <script>
 const el = (tag, texto, classe) => { const e = document.createElement(tag); if (texto) e.textContent = texto; if (classe) e.className = classe; return e; };
 const aviso = document.getElementById("aviso");
+/* o voltar é só para ela, quando abre pelo app: o cliente não vê */
+document.getElementById("voltarApp").hidden = !new URLSearchParams(location.search).get("app");
 (async () => {
   const conta = new URLSearchParams(location.search).get("c") || "";
   if (!/^[0-9a-f-]{36}$/i.test(conta)) throw new Error("link");

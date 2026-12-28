@@ -56,3 +56,4 @@ a.voltar+h1,button.voltar+h1{display:block;margin:0 0 14px;font-size:30px}
 .grade .tile.alvo button.ver{border:3px dashed var(--cor)}
 .grade .tile button.story{position:absolute;left:6px;right:6px;bottom:6px;width:calc(100% - 12px);height:32px;border-radius:999px;font-size:14px;color:#fff;background:rgba(30,20,10,.62)}
 .grade .tile button.story.vai{background:#2f6b3a}
+a.voltar[hidden]{display:none}

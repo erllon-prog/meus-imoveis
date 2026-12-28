@@ -42,7 +42,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 .selo.pendente{border-color:var(--aviso);color:var(--aviso)}
 .selo.publicada{border-color:var(--cor);color:var(--cor)}
 </style>
-<link rel="stylesheet" href="estilo.css?v=48">
+<link rel="stylesheet" href="estilo.css?v=49">
 </head>
 <body>
 <main>
@@ -66,7 +66,7 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <p class="suave">Uma página para mandar aos clientes, com as casas marcadas em "Mostrar no meu site". Aparecem fotos, preço, bairro, cidade e descrição. Endereço e dono não aparecem.</p>
 <button type="button" id="criarSite">Criar meu site</button>
 <a id="zapSite" class="botao" target="_blank" rel="noopener" hidden>Compartilhar meu site</a>
-<a id="verSite" class="botao leve" target="_blank" rel="noopener" hidden>Ver como ficou</a>
+<a id="verSite" class="botao leve" hidden>Ver como ficou</a>
 <p id="siteAviso" class="aviso" aria-live="polite"></p>
 </section>
 </div>
@@ -198,7 +198,7 @@ function atualizarSite() {
 async function mostrarSite() {
   const url = new URL("vitrine.html?c=" + await Banco.idConta(), location.href).href;
   $("zapSite").href = "https://wa.me/?text=" + encodeURIComponent("Veja as casas que tenho disponíveis: " + url);
-  $("verSite").href = url;
+  $("verSite").href = url + "&app=1";
   $("criarSite").hidden = true; $("zapSite").hidden = $("verSite").hidden = false;
 }
 $("criarSite").onclick = async () => {
