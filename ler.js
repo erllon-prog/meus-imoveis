@@ -1,3 +1,12 @@
+/* metragem com vírgula ou ponto vira sempre 222,33; 1.000 é mil */
+window.Medida=valor=>{
+  const t=String(valor??"").trim().replace(/\s|m²|m2$|metros?|m$/gi,""); if(!t)return "";
+  const v=t.lastIndexOf(","), p=t.lastIndexOf(".");
+  let n=v>=0&&p>=0?(v>p?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"")):/^\d{1,3}(\.\d{3})+$/.test(t)?t.replace(/\./g,""):t.replace(",",".");
+  if(!/^\d*\.?\d+$|^\d+\.$/.test(n))return String(valor).trim();
+  n=n.replace(/\.0*$/,"").replace(/^\./,"0.");
+  return Number(n)>0?n.replace(".",","):"";
+};
 /* lê o anúncio do parceiro e preenche só os dados do imóvel; nome, CRECI e telefone dele são ignorados */
 /* na fala os números podem vir por extenso: "trezentos e cinquenta mil" vira 350000 */
 const VALORES={um:1,uma:1,dois:2,duas:2,"três":3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,"cinqüenta":50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
@@ -42,8 +51,8 @@ function lerAnuncio(original){
     suites:acha(/(\d+)\s*su[íi]tes?/i)||(/su[íi]te/i.test(t)?"1":""),
     banheiros:acha(/(\d+)\s*(?:banheiros?|wc)/i),
     vagas:acha(/(\d+)\s*vagas?/i,/garagem\s*(?:p\/|para|pra|c\/|com|de)?\s*(\d+)/i),
-    area:acha(/(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*[\[(]\s*(?:[áa]rea )?constru/i,/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*(?:de\s+)?(?:constru|[áa]rea constru)/i,/(?:[áa]rea constru[íi]da|constru[çc][ãa]o)\s*(?:de|:)?\s*(\d+(?:,\d+)?)/i).replace(",","."),
-    terreno:acha(/(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*[\[(]\s*terreno/i,/terreno\s*(?:de|com|:)?\s*(\d+(?:,\d+)?)\s*m(?![a-df-z])/i,/(\d+(?:,\d+)?)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*de\s+terreno/i).replace(",",".")
+    area:Medida(acha(/(\d+(?:[.,]\d+)*)\s*m(?:²|2|ts)?\s*[\[(]\s*(?:[áa]rea )?constru/i,/(\d+(?:[.,]\d+)*)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*(?:de\s+)?(?:constru|[áa]rea constru)/i,/(?:[áa]rea constru[íi]da|constru[çc][ãa]o)\s*(?:de|:)?\s*(\d+(?:[.,]\d+)*)/i)),
+    terreno:Medida(acha(/(\d+(?:[.,]\d+)*)\s*m(?:²|2|ts)?\s*[\[(]\s*terreno/i,/terreno\s*(?:de|com|:)?\s*(\d+(?:[.,]\d+)*)\s*m(?![a-df-z])/i,/(\d+(?:[.,]\d+)*)\s*m(?:etros?(?: quadrados)?|²|2|ts)?\s*de\s+terreno/i))
   };
   const regras={"Piscina":/piscina/i,"Área gourmet":/gourmet/i,"Churrasqueira":/churrasqueira/i,"Quintal":/quintal/i,"Móveis planejados":/planejad/i,
     "Ar-condicionado":/ar[- ]condicionado/i,"Energia solar":/energia solar|placas? solar/i,"Portão eletrônico":/port[ãa]o eletr/i,
@@ -69,7 +78,7 @@ function limparLinhas(linhas){
     for(let x of itens){
       x=x.replace(/[\s;,.]+$/,"").trim();
       if(!x||SOBRA.test(x))continue;
-      const m=x.match(/^(\d+(?:,\d+)?)\s*m(?:²|2|ts)?\s*[\[(]?\s*(?:de\s+)?(terreno|constru\p{L}*|[áa]rea constru\p{L}*)\s*[\])]?$/iu);
+      const m=x.match(/^(\d+(?:[.,]\d+)*)\s*m(?:²|2|ts)?\s*[\[(]?\s*(?:de\s+)?(terreno|constru\p{L}*|[áa]rea constru\p{L}*)\s*[\])]?$/iu);
       if(m)x=m[1].replace(/,00$/,"")+" m² de "+(/terreno/i.test(m[2])?"terreno":"construção");
       x=x[0].toUpperCase()+x.slice(1);
       if(!saida.some(y=>y.toLowerCase()===x.toLowerCase()))saida.push(x);

@@ -131,8 +131,8 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <div><label for="suites">Suítes</label><input id="suites" type="number" min="0" inputmode="numeric"></div>
 <div><label for="banheiros">Banheiros</label><input id="banheiros" type="number" min="0" inputmode="numeric"></div>
 <div><label for="vagas">Vagas de garagem</label><input id="vagas" type="number" min="0" inputmode="numeric"></div>
-<div><label for="area">Área construída (m²)</label><input id="area" type="number" min="0" inputmode="numeric"></div>
-<div><label for="terreno">Terreno (m²)</label><input id="terreno" type="number" min="0" inputmode="numeric"></div>
+<div><label for="area">Área construída (m²)</label><input id="area" type="text" inputmode="decimal"></div>
+<div><label for="terreno">Terreno (m²)</label><input id="terreno" type="text" inputmode="decimal"></div>
 </div>
 <label>Destaques</label>
 <div class="chips" id="chips"></div>
@@ -461,6 +461,7 @@ for(const nome of ["logo","retrato"])$(nome).onchange=async()=>{
 function dados(){
   const v=id=>$(id).value.trim();
   const d={}; ["negocio","tipo","cidade","bairro","quartos","suites","banheiros","vagas","area","terreno","extra","nome","creci","zap"].forEach(k=>d[k]=v(k));
+  d.area=Medida(d.area); d.terreno=Medida(d.terreno);
   const n=Number(v("preco").replace(/[^\d,]/g,"").replace(",","."));
   d.preco=n?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+(d.negocio==="Aluguel"?"/mês":""):"Consulte o valor";
   d.destaques=[...document.querySelectorAll("#chips input:checked")].map(c=>c.value);
@@ -470,7 +471,7 @@ function dados(){
 const plural=(n,um,varios)=>Number(n)>0?n+" "+(Number(n)===1?um:varios):"";
 function caracteristicas(d){
   return [plural(d.quartos,"quarto","quartos"),plural(d.suites,"suíte","suítes"),plural(d.banheiros,"banheiro","banheiros"),
-    plural(d.vagas,"vaga","vagas"),Number(d.area)>0?d.area+" m² construídos":"",Number(d.terreno)>0?"terreno de "+d.terreno+" m²":""].filter(Boolean);
+    plural(d.vagas,"vaga","vagas"),parseFloat(d.area)>0?d.area+" m² construídos":"",parseFloat(d.terreno)>0?"terreno de "+d.terreno+" m²":""].filter(Boolean);
 }
 const local=d=>[d.bairro,d.cidade].filter(Boolean).join(", ");
 const titulo=d=>d.tipo+(d.negocio==="Venda"?" à venda":" para alugar");
@@ -495,8 +496,8 @@ function descricao(d){
     sem(/quarto|dormit/i,q&&q+(Number(d.suites)>0?", sendo "+plural(d.suites,"suíte","suítes"):"")),
     ...DEPOIS.filter(x=>tem(x)&&!dito(x)),
     sem(/garagem|vaga/i,Number(d.vagas)>0&&"Garagem para "+plural(d.vagas,"carro","carros")),
-    sem(/constru/i,Number(d.area)>0&&d.area+" m² de construção"),
-    sem(/terreno/i,Number(d.terreno)>0&&"Terreno de "+d.terreno+" m²"),
+    sem(/constru/i,parseFloat(d.area)>0&&d.area+" m² de construção"),
+    sem(/terreno/i,parseFloat(d.terreno)>0&&"Terreno de "+d.terreno+" m²"),
     ...d.destaques.filter(x=>!fora.includes(x)&&!dito(x))].filter(Boolean).filter(l=>!FINANCIA.test(l));
 }
 function textos(d){
@@ -970,7 +971,7 @@ $("publicar").onclick=async()=>{
 <script src="fotos.js?v=48"></script>
 <script src="config.js"></script>
 <script src="dados.js"></script>
-<script src="ler.js"></script>
+<script src="ler.js?v=50"></script>
 <script src="limpar.js"></script>
 <script>
 /* preenche a postagem com o imóvel cadastrado */
@@ -1001,7 +1002,7 @@ $("publicar").onclick=async()=>{
     const i=await Banco.obter(id); if(!i)throw 0;
     $("noSite").checked=i.dados.site!=="nao"; $("noSiteBox").hidden=false;
     $("noSite").onchange=async()=>{try{const c=await Banco.obter(id); c.dados.site=$("noSite").checked?"sim":"nao"; await Banco.salvar(c)}catch(_){$("pubAviso").textContent="A marcação do site não salvou."}};
-    ["negocio","tipo","cidade","bairro","preco","quartos","suites","banheiros","vagas","area","terreno"].forEach(c=>$(c).value=i.dados[c]||"");
+    ["negocio","tipo","cidade","bairro","preco","quartos","suites","banheiros","vagas","area","terreno"].forEach(c=>$(c).value=(c==="area"||c==="terreno"?Medida(i.dados[c]):i.dados[c])||"");
     /* a descrição guardada no cadastro vai para a publicação */
     const nomes=[...document.querySelectorAll("#chips input")].map(c=>c.value);
     let linhas=(i.dados.obs||"").split("\n").map(x=>x.trim()).filter(Boolean);

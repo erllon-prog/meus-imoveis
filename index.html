@@ -139,8 +139,8 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <div><label for="suites">Suítes</label><input id="suites" type="number" min="0"></div>
 <div><label for="banheiros">Banheiros</label><input id="banheiros" type="number" min="0"></div>
 <div><label for="vagas">Vagas</label><input id="vagas" type="number" min="0"></div>
-<div><label for="area">Construção (m²)</label><input id="area" type="number" min="0"></div>
-<div><label for="terreno">Terreno (m²)</label><input id="terreno" type="number" min="0"></div>
+<div><label for="area">Construção (m²)</label><input id="area" type="text" inputmode="decimal"></div>
+<div><label for="terreno">Terreno (m²)</label><input id="terreno" type="text" inputmode="decimal"></div>
 </div>
 <label for="obs">Descrição da casa (vai na publicação)</label><textarea id="obs" rows="8"></textarea>
 </section>
@@ -163,12 +163,13 @@ summary{font-weight:700;padding:6px 0;cursor:pointer}
 <script src="fotos.js?v=48"></script>
 <script src="config.js"></script>
 <script src="dados.js"></script>
-<script src="ler.js"></script>
+<script src="ler.js?v=50"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ETAPAS = ["Visita","Documentação","Pronto para anunciar","Anunciado","Em negociação","Contrato","Vendido / Alugado","Arquivado"];
 const DOCS = ["Autorização de venda assinada","Matrícula atualizada","Certidão negativa de IPTU","Quitação do condomínio","Documentos pessoais dos proprietários","Certidão de estado civil","Certidões negativas dos vendedores","Habite-se"];
 const CAMPOS = ["negocio","tipo","endereco","bairro","cidade","preco","quartos","suites","banheiros","vagas","area","terreno","obs","dono","donoFone"];
+["area", "terreno"].forEach(c => $(c).addEventListener("change", () => $(c).value = Medida($(c).value)));
 ETAPAS.forEach(e => { $("etapa").add(new Option(e)); });
 DOCS.forEach((d, i) => {
   const l = document.createElement("label"), c = document.createElement("input");
@@ -329,13 +330,13 @@ function desenhar() {
 /* rascunho: não perde o que foi digitado se o iPhone fechar a página */
 const chaveRascunho = () => "rascunho-" + (atual?.id || "novo");
 function coletar() {
-  const dados = { ...(atual?.dados || {}), ...Object.fromEntries(CAMPOS.map(c => [c, $(c).value.trim()])) };
+  const dados = { ...(atual?.dados || {}), ...Object.fromEntries(CAMPOS.map(c => [c, ["area", "terreno"].includes(c) ? Medida($(c).value) : $(c).value.trim()])) };
   dados.docs = [...$("docs").querySelectorAll(":checked")].map(c => c.value);
   return { id: atual?.id, criado_em: atual?.criado_em, etapa: $("etapa").value, dados, fotos };
 }
 function preencher(i) {
   $("etapa").value = i.etapa;
-  CAMPOS.forEach(c => { if (i.dados[c] !== undefined) $(c).value = i.dados[c]; });
+  CAMPOS.forEach(c => { if (i.dados[c] !== undefined) $(c).value = ["area", "terreno"].includes(c) ? Medida(i.dados[c]) : i.dados[c]; });
   $("docs").querySelectorAll("input").forEach(c => c.checked = (i.dados.docs || []).includes(c.value));
 }
 /* os campos só aparecem depois da análise, para a tela ficar limpa */
