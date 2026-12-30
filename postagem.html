@@ -50,9 +50,17 @@ textarea{min-height:220px;resize:vertical}
 .minis img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .minis button{font-size:15px;padding:10px 4px;margin-top:6px}
 details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px}
-#editor{position:fixed;inset:0;background:var(--fundo);overflow:auto;padding:14px;z-index:5}
-#editor>div{max-width:680px;margin:0 auto}
-#tela{display:block;max-width:100%;max-height:55vh;margin:10px auto;touch-action:none;cursor:crosshair;border-radius:8px}
+#editor{position:fixed;inset:0;background:var(--fundo);z-index:5;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))}
+#editor>div{max-width:760px;height:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+#editor .dica{margin:0;font-size:16px;text-align:center}
+#editor button{margin:0}
+#editor .lado{display:flex;gap:8px}
+#editor .check{margin:0;font-size:16px}
+#editorAviso{margin:0;font-size:15px}
+#editorAviso:empty{display:none}
+#quadro{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1d160f;border-radius:12px;touch-action:none}
+#tela{display:block;max-width:100%;max-height:100%;touch-action:none;cursor:crosshair;transform-origin:0 0}
+#editor #verInteira{position:absolute;right:8px;top:8px;width:auto;min-height:0;padding:8px 14px;font-size:15px;background:rgba(255,255,255,.92);color:#5a4028}
 .check{display:flex;gap:10px;align-items:center}.check input{width:24px;height:24px;flex:none}
 [hidden]{display:none!important}
 #pubAviso:not(:empty){border:2px solid var(--cor);border-radius:12px;padding:14px;font-size:20px;text-align:center}
@@ -259,13 +267,11 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <button type="button" class="claro" id="verFechar">Fechar</button>
 </div>
 <div id="editor" role="dialog" aria-modal="true" aria-label="Apagar logo" hidden><div>
-<h2>Apagar logo</h2>
-<p class="suave">Passe o dedo (ou o mouse) por cima da marca, cobrindo ela toda. Funciona melhor em logos pequenos, sobre céu, parede ou chão.</p>
-<canvas id="tela"></canvas>
+<p class="dica"><b>Um dedo</b> esfrega o logo. <b>Dois dedos</b> aumentam e movem a foto.</p>
+<div id="quadro"><canvas id="tela"></canvas><button type="button" id="verInteira" hidden>Ver a foto toda</button></div>
 <label class="check"><input type="checkbox" id="autorizo">O parceiro autorizou o uso desta foto</label>
 <button type="button" id="apagar">Apagar o que marquei</button>
-<button type="button" class="leve" id="voltarOriginal">Voltar à foto original</button>
-<button type="button" class="leve" id="fechar">Pronto</button>
+<div class="lado"><button type="button" class="leve" id="voltarOriginal">Foto original</button><button type="button" class="leve" id="fechar">Pronto</button></div>
 <p id="editorAviso" class="aviso" aria-live="polite"></p>
 </div></div>
 
@@ -371,7 +377,7 @@ function minis(){
 
 /* apagador de logo: preenche a área marcada com as cores em volta */
 const tela=$("tela"), base=document.createElement("canvas"), mascara=document.createElement("canvas");
-let atual=0, riscando=false, anterior=null, marcou=false;
+let editado=false, atual=0, riscando=false, anterior=null, marcou=false;
 function carregar(img){
   const e=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
   tela.width=base.width=mascara.width=Math.round(img.naturalWidth*e);
@@ -384,7 +390,7 @@ function limparMarca(){
   tela.getContext("2d").drawImage(base,0,0); marcou=false;
 }
 function abrirEditor(i){
-  atual=i; $("autorizo").checked=false; $("editorAviso").textContent=""; $("editor").hidden=false; carregar(fotos[i]);
+  atual=i; editado=false; zoom=1; dedos.clear(); verZoom(); $("autorizo").checked=false; $("editorAviso").textContent=""; $("editor").hidden=false; carregar(fotos[i]);
 }
 function riscar(ev){
   const r=tela.getBoundingClientRect(), k=tela.width/r.width;
@@ -395,9 +401,39 @@ function riscar(ev){
   }
   anterior=p; marcou=true;
 }
-tela.onpointerdown=ev=>{riscando=true; anterior=null; tela.setPointerCapture(ev.pointerId); riscar(ev)};
-tela.onpointermove=ev=>{if(riscando)riscar(ev)};
-tela.onpointerup=tela.onpointercancel=()=>{riscando=false};
+/* um dedo pinta; dois aumentam e arrastam a foto */
+const dedos=new Map(); let zoom=1, ix=0, iy=0, pinca=null, antes=null;
+function verZoom(){
+  if(zoom<=1.01){zoom=1; ix=iy=0}
+  tela.style.transform="translate("+ix+"px,"+iy+"px) scale("+zoom+")"; $("verInteira").hidden=zoom===1;
+}
+/* aumenta mantendo no lugar o ponto que está entre os dedos */
+function aproximar(novo,de,para){
+  const r=tela.getBoundingClientRect(), ox=r.left-ix, oy=r.top-iy; novo=Math.max(1,Math.min(8,novo));
+  ix=para[0]-ox-(de[0]-ox-ix)*novo/zoom; iy=para[1]-oy-(de[1]-oy-iy)*novo/zoom; zoom=novo; verZoom();
+}
+const entre=()=>{const [a,b]=[...dedos.values()]; return {meio:[(a[0]+b[0])/2,(a[1]+b[1])/2],longe:Math.hypot(a[0]-b[0],a[1]-b[1])||1}};
+const foto=cv=>cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
+const area=$("quadro");
+area.onpointerdown=ev=>{
+  if(ev.target===$("verInteira"))return;
+  dedos.set(ev.pointerId,[ev.clientX,ev.clientY]); area.setPointerCapture(ev.pointerId);
+  if(dedos.size===1){antes={t:foto(tela),m:foto(mascara),marcou}; riscando=true; anterior=null; riscar(ev)}
+  else{
+    /* o segundo dedo desfaz o pingo que o primeiro deixou */
+    if(riscando&&antes){tela.getContext("2d").putImageData(antes.t,0,0); mascara.getContext("2d").putImageData(antes.m,0,0); marcou=antes.marcou}
+    riscando=false; pinca=entre();
+  }
+};
+area.onpointermove=ev=>{
+  if(!dedos.has(ev.pointerId))return;
+  dedos.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(dedos.size>1){const agora=entre(); if(pinca)aproximar(zoom*agora.longe/pinca.longe,pinca.meio,agora.meio); pinca=agora}
+  else if(riscando)riscar(ev);
+};
+area.onpointerup=area.onpointercancel=ev=>{dedos.delete(ev.pointerId); riscando=false; pinca=null};
+area.onwheel=ev=>{ev.preventDefault(); const p=[ev.clientX,ev.clientY]; aproximar(zoom*Math.exp(-ev.deltaY/300),p,p)};
+$("verInteira").onclick=()=>{zoom=1; verZoom()};
 
 function preencher(){
   const W=base.width,H=base.height, m=mascara.getContext("2d").getImageData(0,0,W,H).data;
@@ -441,13 +477,29 @@ $("apagar").onclick=async()=>{
   if(!$("autorizo").checked){av.textContent="Confirme que o parceiro autorizou o uso da foto.";return}
   av.textContent="Apagando, aguarde..."; await new Promise(r=>setTimeout(r,60));
   if(!preencher()){av.textContent="A área marcada é grande demais. Marque só o logo.";limparMarca();return}
-  await trocarFoto(base.toDataURL("image/jpeg",.92)); limparMarca();
+  await trocarFoto(base.toDataURL("image/jpeg",.92)); limparMarca(); editado=true;
   av.textContent="Pronto. Se ficou algum resto, marque e apague de novo. Depois toque em Criar postagem.";
 };
 $("voltarOriginal").onclick=async()=>{
-  await trocarFoto(fotos[atual].original.src); carregar(fotos[atual]); $("editorAviso").textContent="Foto original de volta.";
+  await trocarFoto(fotos[atual].original.src); editado=true; carregar(fotos[atual]); $("editorAviso").textContent="Foto original de volta.";
 };
-$("fechar").onclick=()=>{$("editor").hidden=true; if($("resultado").hidden&&document.body.classList.contains("pronta"))$("form").requestSubmit()};
+/* guarda a foto apagada no cadastro; a anterior continua guardada */
+async function guardarEdicao(){
+  const id=new URLSearchParams(location.search).get("imovel"), img=fotos[atual], antiga=img&&(img.ref||img.original?.ref);
+  if(!editado||!id||!antiga)return;
+  editado=false; esperar("Salvando a foto...");
+  try{
+    const bin=atob(img.src.startsWith("data:")?img.src.split(",")[1]:""), blob=bin?new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:"image/jpeg"}):await (await fetch(img.src)).blob();
+    const nova=await Banco.guardarFoto(blob), c=await Banco.obter(id);
+    c.fotos=c.fotos.map(r=>r===antiga?nova:r);
+    c.dados.fotosOriginais={...(c.dados.fotosOriginais||{}),[nova]:(c.dados.fotosOriginais||{})[antiga]||antiga};
+    await Banco.salvar(c);
+    img.ref=nova; if(img.original)img.original.ref=nova;
+    $("capaAviso").textContent="Foto salva na casa.";
+  }catch(_){$("capaAviso").textContent="A foto ficou apagada só desta vez: não consegui salvar."}
+  esperar("");
+}
+$("fechar").onclick=async()=>{$("editor").hidden=true; await guardarEdicao(); if($("resultado").hidden&&document.body.classList.contains("pronta"))$("form").requestSubmit()};
 
 for(const nome of ["logo","retrato"])$(nome).onchange=async()=>{
   const f=$(nome).files[0]; if(!f)return;
