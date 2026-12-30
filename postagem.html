@@ -182,7 +182,7 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <label class="check"><input type="checkbox" id="tirarTexto" checked> ✂️ Tirar logo e texto das fotos</label>
 <p id="limparAviso" class="suave" aria-live="polite"></p>
 <div id="capasBox" hidden>
-<p class="suave">Toque para ver, ou em 🧽 para apagar um logo com o dedo. Segure e arraste para mudar a ordem. A primeira é a capa.</p>
+<p class="suave">Toque para ver a foto grande. Segure e arraste para mudar a ordem. A primeira é a capa.</p>
 <div id="capas"></div>
 <p id="capaAviso" class="suave" aria-live="polite"></p>
 </div>
@@ -246,7 +246,6 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 </div>
 
 <div id="opcoes" hidden>
-<button type="button" class="leve" id="abrirFotos">Apagar logo de uma foto</button>
 <button type="button" class="leve" id="abrirMarca">⚙️ Configurações</button>
 <button type="button" id="voltarPublicacao" hidden>Pronto, ver a publicação</button>
 </div>
@@ -263,7 +262,7 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <p id="verNumero"></p><img id="verImg" alt="Foto como vai ser publicada">
 <div class="par2"><button type="button" class="claro" id="verAntes">‹ Anterior</button><button type="button" class="claro" id="verDepois">Próxima ›</button></div>
 <button type="button" id="verCapa">⭐ Usar como capa</button>
-<button type="button" class="claro" id="verLogo">Apagar um logo desta foto</button>
+<button type="button" class="claro" id="verLogo">Sobrou algum logo? Apagar com o dedo</button>
 <button type="button" class="claro" id="verFechar">Fechar</button>
 </div>
 <div id="editor" role="dialog" aria-modal="true" aria-label="Apagar logo" hidden><div>
@@ -317,10 +316,9 @@ function modoPronta(sim){document.body.classList.toggle("pronta",sim); $("corrig
 /* na casa pronta, cada ajuste abre só o que precisa */
 function abrirAjuste(qual){
   document.body.classList.toggle("fotosAbertas",qual==="fotos"); document.body.classList.toggle("marcaAberta",qual==="marca");
-  $("abrirFotos").hidden=$("abrirMarca").hidden=!!qual; $("voltarPublicacao").hidden=!qual;
+  $("abrirMarca").hidden=!!qual; $("voltarPublicacao").hidden=!qual;
   if(qual){$("resultado").hidden=true; if(qual==="marca")document.querySelector("#sec3 details").open=true; scrollTo(0,0)}
 }
-$("abrirFotos").onclick=()=>abrirAjuste("fotos");
 $("abrirMarca").onclick=()=>{location.href="index.html?ajustes=1"};
 $("voltarPublicacao").onclick=()=>{abrirAjuste(""); $("form").requestSubmit(); scrollTo(0,0)};
 function vindoDoCadastro(sim){$("contar").hidden=sim; $("titulo2").textContent=sim?"2. Confira os dados da casa":"2. Conte sobre a casa"}
@@ -834,7 +832,7 @@ $("verCapa").onclick=()=>{$("verFoto").hidden=true; trocarCapa(vendo)};
 $("verLogo").onclick=()=>{$("verFoto").hidden=true; abrirEditor(vendo)};
 function capas(){
   const usar=querMontagem()?doStory():null;
-  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto,limpar:abrirEditor,
+  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto,
     story:usar&&{marcada:i=>usar.includes(fotos[i]),alternar:marcarStory}});
   $("capasBox").hidden=fotos.length<2;
 }
