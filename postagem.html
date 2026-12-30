@@ -74,7 +74,7 @@ details{margin-top:20px}summary{cursor:pointer;color:var(--suave);font-size:16px
 #previa[readonly]{opacity:.85;resize:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Poppins:wght@300;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=49">
+<link rel="stylesheet" href="estilo.css?v=53">
 </head>
 <body>
 <div id="espera" hidden role="status" aria-live="polite"><div><span class="roda"></span><strong id="esperaTexto">Preparando a publicação...</strong><ul id="passos"></ul><span id="tempo"></span><a id="esperaVoltar" class="botao leve" href="index.html" hidden>Voltar para as casas</a></div></div>
@@ -182,7 +182,7 @@ if(new URLSearchParams(location.search).get("imovel")){esperar("Preparando a pub
 <label class="check"><input type="checkbox" id="tirarTexto" checked> ✂️ Tirar logo e texto das fotos</label>
 <p id="limparAviso" class="suave" aria-live="polite"></p>
 <div id="capasBox" hidden>
-<p class="suave">Toque para ver. Segure e arraste para mudar a ordem. A primeira é a capa.</p>
+<p class="suave">Toque para ver, ou em 🧽 para apagar um logo com o dedo. Segure e arraste para mudar a ordem. A primeira é a capa.</p>
 <div id="capas"></div>
 <p id="capaAviso" class="suave" aria-live="polite"></p>
 </div>
@@ -834,7 +834,7 @@ $("verCapa").onclick=()=>{$("verFoto").hidden=true; trocarCapa(vendo)};
 $("verLogo").onclick=()=>{$("verFoto").hidden=true; abrirEditor(vendo)};
 function capas(){
   const usar=querMontagem()?doStory():null;
-  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto,
+  Grade($("capas"),fotos.slice(0,10).map(f=>f.src),{ver:verFoto,mover:moverFoto,excluir:excluirFoto,limpar:abrirEditor,
     story:usar&&{marcada:i=>usar.includes(fotos[i]),alternar:marcarStory}});
   $("capasBox").hidden=fotos.length<2;
 }
@@ -1027,7 +1027,7 @@ $("publicar").onclick=async()=>{
   };
 })();
 </script>
-<script src="fotos.js?v=48"></script>
+<script src="fotos.js?v=53"></script>
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="ler.js?v=50"></script>
