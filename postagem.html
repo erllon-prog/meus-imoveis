@@ -474,7 +474,9 @@ $("apagar").onclick=async()=>{
   if(!marcou){av.textContent="Primeiro marque o logo com o dedo.";return}
   if(!$("autorizo").checked){av.textContent="Confirme que o parceiro autorizou o uso da foto.";return}
   av.textContent="Apagando, aguarde..."; await new Promise(r=>setTimeout(r,60));
-  if(!preencher()){av.textContent="A área marcada é grande demais. Marque só o logo.";limparMarca();return}
+  const marca=mascara.getContext("2d").getImageData(0,0,mascara.width,mascara.height).data, pontos=new Uint8Array(mascara.width*mascara.height);
+  for(let i=0;i<pontos.length;i++)pontos[i]=marca[i*4+3]>0?1:0;
+  if(!await IA.preencher(base,pontos)&&!preencher()){av.textContent="A área marcada é grande demais. Marque só o logo.";limparMarca();return}
   await trocarFoto(base.toDataURL("image/jpeg",.92)); limparMarca(); editado=true;
   av.textContent="Pronto. Se ficou algum resto, marque e apague de novo. Depois toque em Criar postagem.";
 };
@@ -1030,7 +1032,8 @@ $("publicar").onclick=async()=>{
 <script src="dados.js"></script>
 <script src="ler.js?v=50"></script>
 <script src="limpar.js"></script>
-<script src="logo.js?v=51"></script>
+<script src="ia.js?v=55"></script>
+<script src="logo.js?v=55"></script>
 <script>
 /* preenche a postagem com o imóvel cadastrado */
 (async()=>{

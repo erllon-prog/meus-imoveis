@@ -77,13 +77,28 @@ window.Logo = (() => {
     for (let i = 0; i < TW * TH; i++) md.data[i * 4 + 3] = Math.min(255, (amarelo[i] + azul[i]) * 255);
     mg.putImageData(md, 0, 0);
     const [, sg] = nova(w, h); sg.drawImage(mc, 0, 0, w, h);
-    const a = sg.getImageData(0, 0, w, h).data, folga = Math.max(2, Math.round(w * .012));
-    const m = new Uint8Array(w * h);
-    for (let y = folga; y < h - folga; y++) for (let x = folga; x < w - folga; x++) {
-      if (a[(y * w + x) * 4 + 3] <= 60) continue;
-      for (let oy = -folga; oy <= folga; oy++) for (let ox = -folga; ox <= folga; ox++) if (ox * ox + oy * oy <= folga * folga) m[(y + oy) * w + x + ox] = 1;
-    }
+    const a = sg.getImageData(0, 0, w, h).data;
+    /* a marca e uma folga em volta, para não sobrar contorno */
+    const engordar = folga => {
+      const m = new Uint8Array(w * h);
+      for (let y = folga; y < h - folga; y++) for (let x = folga; x < w - folga; x++) {
+        if (a[(y * w + x) * 4 + 3] <= 40) continue;
+        for (let oy = -folga; oy <= folga; oy++) for (let ox = -folga; ox <= folga; ox++) if (ox * ox + oy * oy <= folga * folga) m[(y + oy) * w + x + ox] = 1;
+      }
+      return m;
+    };
     const [c, g] = nova(img.naturalWidth, img.naturalHeight); g.drawImage(img, 0, 0);
+    const entregar = async () => {
+      const limpa = new Image(); limpa.src = c.toDataURL("image/jpeg", .9); await limpa.decode();
+      limpa.original = img.original || img; limpa.ref = img.ref; return limpa;
+    };
+    /* a IA redesenha o fundo; se o aparelho não der conta, segue o jeito simples */
+    if (window.IA) {
+      const perto = engordar(Math.max(3, Math.round(w * .018))), toda = new Uint8Array(c.width * c.height);
+      for (let i = 0; i < w * h; i++) if (perto[i]) toda[(y0 + Math.floor(i / w)) * c.width + x0 + i % w] = 1;
+      if (await IA.preencher(c, toda)) return entregar();
+    }
+    const m = engordar(Math.max(2, Math.round(w * .012)));
     const dado = g.getImageData(x0, y0, w, h), p = dado.data, fundo = Float32Array.from(p), alvo = [];
     for (let i = 0; i < w * h; i++) if (m[i]) alvo.push(i);
     const falta = m.slice(), viz = i => [i - 1, i + 1, i - w, i + w];
@@ -116,8 +131,7 @@ window.Logo = (() => {
       for (let k = 0; k < 3; k++) p[i * 4 + k] = melhor[k] * (1 - puxa) + b[k] * puxa;
     }
     g.putImageData(dado, x0, y0);
-    const limpa = new Image(); limpa.src = c.toDataURL("image/jpeg", .9); await limpa.decode();
-    limpa.original = img.original || img; limpa.ref = img.ref; return limpa;
+    return entregar();
   }
 
   /* devolve a foto sem o logo, ou null se não achou */
